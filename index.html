@@ -43,7 +43,7 @@ header .big{color:#fff}.big+p{margin:4px 0 18px;font-size:17px}
 .bar i{display:block;height:100%;background:var(--lima);border-radius:9px}
 section{padding:22px 18px 0}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
-.lk{border:0;background:none;color:var(--gr);font-weight:600;padding:10px 0;min-height:44px;text-align:left}
+.lk{flex:none;border:0;background:none;color:var(--gr);font-weight:600;padding:10px 0;min-height:44px;text-align:left}
 .mini{color:var(--mut);font-size:14px}
 .com{border-top:1px solid var(--line);padding:6px 0}
 .com:first-of-type{border-top:0}
@@ -83,12 +83,7 @@ input::placeholder{color:var(--mut)}
 .chips [aria-pressed=true]{background:var(--btn);color:var(--btnt)}
 .err{color:var(--bad);margin-top:12px;font-weight:500}.err:empty{display:none}
 .aviso{background:var(--soft);border-radius:14px;padding:14px 16px;margin:18px 18px 0}
-figure{margin:8px 0 0;position:relative}svg.gr{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
-.gr text{font:12px Rubik,sans-serif;fill:var(--mut)}.gr .ax{stroke:var(--line);stroke-width:1}.gr .ob{stroke:var(--mut);stroke-width:1.5;stroke-dasharray:4 4}
-.gr .ln{fill:none;stroke:var(--gr);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.gr .pt{fill:var(--gr);stroke:var(--bg);stroke-width:2}.gr .ba{fill:var(--gr)}.gr .cu{stroke:var(--mut);stroke-width:1}
-.tip{position:absolute;top:0;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:14px;padding:5px 10px;border-radius:8px;white-space:nowrap;pointer-events:none}
-details{margin-top:6px}summary{color:var(--gr);font-weight:500;min-height:44px;display:flex;align-items:center;cursor:pointer}
-table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:7px 0;border-bottom:1px solid var(--line);font-weight:400}td:last-child,th:last-child{text-align:right}
+.tilde{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:12px;font-weight:500}.tilde input{width:24px;min-height:24px;height:24px;margin:0;accent-color:var(--gr);flex:none}
 .vac{color:var(--mut);padding:8px 0}
 textarea{font:inherit;font-size:17px;color:inherit;width:100%;min-height:96px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:12px 14px;margin-top:6px;resize:vertical}
 .sem{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -117,7 +112,8 @@ textarea{font:inherit;font-size:17px;color:inherit;width:100%;min-height:96px;bo
 <div id="app"></div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="app.js?v=10"></script>
-<script src="cuenta.js?v=10"></script>
+<script src="app.js?v=11"></script>
+<script src="informe.js?v=11"></script>
+<script src="cuenta.js?v=11"></script>
 </body>
 </html>

@@ -6,7 +6,6 @@ const fmt=(n,d=0)=>(+n||0).toLocaleString('es-AR',{maximumFractionDigits:d,useGr
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const MOM=['Desayuno','Almuerzo','Merienda','Cena','Picoteo'];
 const ACTI=['Caminata','Trote','Gimnasio','Correr','Bicicleta','Natación','Fútbol','Pádel','Yoga','Otra'];
-const MED=[['cintura','Cintura'],['cadera','Cadera'],['pecho','Pecho'],['brazo','Brazo'],['pierna','Pierna']];
 const BASE={agua:2500,sueno:7.5,corte:5};
 /* los campos que ya no se usan (alimentos, recientes) se conservan por si vuelven las calorías */
 const nuevo=()=>({v:1,perfil:{...BASE},dias:{},pesos:{},medidas:{},alimentos:[],habitos:[],recientes:[],backup:null,nombre:''});
@@ -42,7 +41,6 @@ const ver=k=>({com:[],ej:[],agua:0,sueno:null,hab:[],...S.dias[k]});
 const dia=k=>S.dias[k]=ver(k);
 const hay=k=>{const d=ver(k);return!!(d.com.length||d.ej.length||d.sueno||d.centrum)};
 const minutos=k=>ver(k).ej.reduce((t,e)=>t+(e.min||0),0);
-const ultPeso=()=>{const k=Object.keys(S.pesos).sort().pop();return k?S.pesos[k]:S.perfil.peso||''};
 const tiempo=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
 
 /* pantallas */
@@ -52,7 +50,7 @@ function render(){
  if(!adentro()){$('#app').innerHTML=vEntrar();return}
  const V={inicio:vInicio,dia:vDia,plan:vPlan,prog:vProg,aj:vAj};
  $('#app').innerHTML='<main>'+V[tab]()+'</main><nav aria-label="Secciones"><div>'+[['inicio','Inicio'],['dia','Día'],['plan','Planilla'],['prog','Progreso'],['aj','Ajustes']].map(([k,n])=>`<button data-a="tab" data-v="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join('')+'</div></nav>';
- engancharGraficos();cargarFotos()}
+ cargarFotos()}
 const nav2=(a,t,fin)=>`<div class="dia"><button data-a="${a}" data-v="-1" aria-label="Anterior">‹</button><h1>${t}</h1><button data-a="${a}" data-v="1" aria-label="Siguiente" ${fin?'disabled':''}>›</button></div>`;
 const inp=(n,l,v,ex='')=>`<label class="f">${l}<input name="${n}" inputmode="decimal" autocomplete="off" value="${v===undefined||v===null||v===''?'':esc(String(v).replace('.',','))}" ${ex}></label>`;
 const foto=(id,alt)=>`<img data-foto="${esc(id)}" alt="${esc(alt)}">`;
@@ -66,9 +64,9 @@ const mayus=t=>t[0].toUpperCase()+t.slice(1);
 const fechaLarga=k=>pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
 function vTurno(){const t=S.turno,h=ymd(new Date()),n=t?Math.round((pd(t.d)-pd(h))/864e5):0;
  return `<section><div class="hd"><h2>Próximo turno con el médico</h2>${t?`<button class="lk" data-a="turno">${n<0?'Cargar otro':'Cambiar'}</button>`:''}</div>${!t?'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="turno">Cargar turno</button>':`<p style="font-size:22px;font-weight:600;line-height:1.3">${larga(t.d)}${t.h?', '+esc(t.h)+' h':''}</p>${t.n?`<p style="overflow-wrap:anywhere">${esc(t.n)}</p>`:''}<p class="mini" style="margin-top:4px;font-size:16px">${n<0?'Este turno ya pasó.':n===0?'Es hoy.':n===1?'Es mañana.':`Faltan ${n} días.`}</p>`}</section>`}
-function vInicio(){const p=S.inicial;
+function vInicio(){
  return `<header><div><div class="hd"><h1 style="font-size:40px;overflow-wrap:anywhere">${esc(mayus(S.nombre||C.nombre))}</h1><button class="act" data-a="actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.7 4.5M20 4v7h-7"/></svg><span>Actualizar</span></button></div><p style="margin-top:4px">${larga(hoy())}</p><p class="est" data-solo="mal" style="margin-top:6px;color:#fff" ${est==='red'||est==='mal'?'':'hidden'}>${TX[est]||''}</p></div></header>${avisos()}
- <section><div class="hd"><h2>Peso inicial</h2>${p?'<button class="lk" data-a="inicial">Cambiar</button>':''}</div>${p?`<p class="big">${fmt(p.kg,1)} kg</p><p class="mini" style="margin-top:6px;font-size:16px">${fechaLarga(p.d)}</p>`:'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="inicial">Cargar peso inicial</button>'}</section>
+ <section><h2>${S.inicial?'Tu peso':'Peso inicial'}</h2>${vPeso()}</section>
  ${vTurno()}
  <section><button class="btn cargar" data-a="hoy">Cargar día</button></section>`}
 function vDia(){
@@ -85,37 +83,19 @@ const detAct=e=>e.ser?e.ser.map(s=>`${s[0]}${s[1]?' × '+fmt(s[1],1)+' kg':' rep
 
 function vPlan(){
  const l=mas(lunes(hoy()),semOff*7),ds=semana(l).filter(x=>x<=hoy()),su=ds.map(x=>ver(x).sueno).filter(Boolean),mi=ds.reduce((t,x)=>t+minutos(x),0);
- return `<header><div>${nav2('sem',semOff===0?'Esta semana':'Del '+corta(l)+' al '+corta(mas(l,6)),semOff>=0)}<p>${tiempo(mi)} de actividad${su.length?` y ${fmt(su.reduce((a,b)=>a+b,0)/su.length,1)} h de sueño por noche`:''}</p></div></header><section>${ds.reverse().map(x=>{const d=ver(x),fs=d.com.slice().sort((a,b)=>a.m-b.m).flatMap(c=>c.fotos||[]);
+ return `<header><div>${nav2('sem',semOff===0?'Esta semana':'Del '+corta(l)+' al '+corta(mas(l,6)),semOff>=0)}<p>${tiempo(mi)} de actividad${su.length?` y ${fmt(su.reduce((a,b)=>a+b,0)/su.length,1)} h de sueño por noche`:''}</p></div></header><section><button class="btn" data-a="informe">PDF para el médico</button></section><section>${ds.reverse().map(x=>{const d=ver(x),fs=d.com.slice().sort((a,b)=>a.m-b.m).flatMap(c=>c.fotos||[]);
   return`<button class="fila" data-a="ir" data-v="${x}"><h3>${larga(x)}</h3>${fs.length?`<span class="tira">${fs.slice(0,10).map(f=>foto(f,'Comida')).join('')}</span>`:''}${hay(x)?MOM.map((n,i)=>{const t=d.com.filter(c=>c.m===i);return t.length?`<p><span class="mini">${n}:</span> ${esc(t.map(c=>c.n||'con foto').join(', '))}</p>`:''}).join('')+(d.ej.length?`<p><span class="mini">Actividad:</span> ${esc(d.ej.map(e=>e.n+(e.min?' '+tiempo(e.min):'')).join(', '))}</p>`:'')+(d.sueno?`<p><span class="mini">Sueño:</span> ${fmt(d.sueno,1)} h</p>`:'')+(d.centrum?'<p><span class="mini">Centrum:</span> tomada</p>':''):'<p class="mini">Sin registro. Tocá para completarlo.</p>'}</button>`}).join('')}</section>`}
 
-/* gráficos: una sola serie por gráfico */
-let G=[];
-function linea(pts,u,d){const W=340,H=170,L=38,R=10,T=26,B=24,vs=pts.map(p=>p[1]);let a=Math.min(...vs),b=Math.max(...vs);const pdg=Math.max((b-a)*.2,.5);a-=pdg;b+=pdg;
- const t0=+pd(pts[0][0]),t1=+pd(pts.at(-1)[0]),X=k=>t1===t0?(L+W-R)/2:L+(pd(k)-t0)/(t1-t0)*(W-L-R),Y=v=>T+(b-v)/(b-a)*(H-T-B),id=G.length;
- G.push(pts.map(p=>({x:X(p[0]),t:`${corta(p[0])}: ${fmt(p[1],1)} ${u}`,cu:1})));
- return `<figure data-g="${id}"><svg class="gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(d)}">${[a+(b-a)*.1,(a+b)/2,b-(b-a)*.1].map(v=>`<line class="ax" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${fmt(v,1)}</text>`).join('')}
- <path class="ln" d="${pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}"/>${pts.length<25?pts.map(p=>`<circle class="pt" r="4.5" cx="${X(p[0])}" cy="${Y(p[1])}"/>`).join(''):''}
- ${t1===t0?`<text x="${X(pts[0][0])}" y="${H-6}" text-anchor="middle">${corta(pts[0][0])}</text>`:`<text x="${L}" y="${H-6}">${corta(pts[0][0])}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${corta(pts.at(-1)[0])}</text>`}</svg></figure>${tabla(pts.slice().reverse(),u)}`}
-function barras(pts,meta,u,d){const W=340,H=170,L=38,R=10,T=26,B=24,mx=Math.max(meta,...pts.map(p=>p[1]))*1.05||1,tope=meta||Math.max(...pts.map(p=>p[1])),Y=v=>H-B-v/mx*(H-T-B),w=(W-L-R)/pts.length,bw=Math.min(24,w-4);
- G.push(pts.map((p,i)=>({x:L+w*(i+.5),t:`${corta(p[0])}: ${p[1]?fmt(p[1],1)+' '+u:'sin datos'}`})));
- const br=(p,i)=>{if(!p[1])return'';const x=L+w*(i+.5)-bw/2,y=Y(p[1]),h=H-B-y,r=Math.min(4,h);return`<path class="ba" d="M${x} ${H-B}v${-(h-r)}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}v${h-r}z"/>`};
- return `<figure data-g="${G.length-1}"><svg class="gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(d)}"><line class="ax" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/>${pts.map(br).join('')}<line class="${meta?'ob':'ax'}" x1="${L}" x2="${W-R}" y1="${Y(tope)}" y2="${Y(tope)}"/><text x="${L-6}" y="${Y(tope)+4}" text-anchor="end">${fmt(tope,1)}</text><text x="${L-6}" y="${H-B+4}" text-anchor="end">0</text>
- ${pts.map((p,i)=>(pts.length-1-i)%3?'':`<text x="${L+w*(i+.5)}" y="${H-6}" text-anchor="middle">${corta(p[0])}</text>`).join('')}</svg></figure>${meta?'<p class="mini">La línea punteada es tu meta.</p>':''}${tabla(pts.filter(p=>p[1]).reverse(),u)}`}
-const tabla=(pts,u)=>`<details><summary>Ver los números</summary><table><tr><th>Fecha</th><th>Valor</th></tr>${pts.map(p=>`<tr><td>${corta(p[0])}</td><td>${fmt(p[1],1)} ${u}</td></tr>`).join('')}</table></details>`;
-function engancharGraficos(){$$('figure[data-g]').forEach(f=>{const pts=G[+f.dataset.g],s=$('svg',f);if(!pts)return;
- const go=e=>{const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*340,p=pts.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);fin();const t=document.createElement('div');t.className='tip';t.textContent=p.t;f.append(t);const h=t.offsetWidth/2;t.style.left=Math.max(h,Math.min(r.width-h,p.x/340*r.width))+'px';
-  if(p.cu){const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('class','cu');for(const[a,b]of[['x1',p.x],['x2',p.x],['y1',26],['y2',146]])l.setAttribute(a,b);s.prepend(l)}},
- fin=()=>{$('.tip',f)?.remove();$('.cu',s)?.remove()};
- s.addEventListener('pointerdown',go);s.addEventListener('pointermove',go);s.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')fin()})})}
-let medSel='cintura';
-function vProg(){
- G=[];const ps=Object.entries(S.pesos).sort((a,b)=>a[0]<b[0]?-1:1),u14=[...Array(14)].map((_,i)=>mas(hoy(),i-13)),act=ps.at(-1)?.[1],dif=ps.length>1?act-ps[0][1]:0;
- const mi=u14.map(k=>[k,minutos(k)]),su=u14.map(k=>[k,ver(k).sueno||0]),cs=su.filter(x=>x[1]),me=Object.entries(S.medidas).filter(x=>x[1][medSel]).map(x=>[x[0],x[1][medSel]]).sort((a,b)=>a[0]<b[0]?-1:1);
- return `<header><div><h1>Progreso</h1>${act?`<p class="big" style="margin-top:14px">${fmt(act,1)} kg</p><p style="margin-bottom:0">${ps.length>1?(Math.abs(dif)<.05?'Igual que':fmt(Math.abs(dif),1)+' kg '+(dif<0?'menos':'más')+' que')+' el '+corta(ps[0][0]):'Peso actual'}</p>`:'<p>Actividad, sueño, peso y medidas.</p>'}</div></header>
- <section><h2>Actividad, últimos 14 días</h2>${mi.some(x=>x[1])?`<p class="mini">${mi.filter(x=>x[1]).length} días con actividad, ${tiempo(mi.reduce((t,x)=>t+x[1],0))} en total.</p>${barras(mi,0,'min','Minutos de actividad por día')}`:'<p class="vac">Aparece cuando cargues actividad.</p>'}</section>
- <section><h2>Sueño, últimos 14 días</h2>${cs.length?`<p class="mini">Promedio: ${fmt(cs.reduce((t,x)=>t+x[1],0)/cs.length,1)} horas.</p>${barras(su,0,'h','Horas de sueño por día')}`:'<p class="vac">Aparece cuando cargues las horas.</p>'}</section>
- <section><div class="hd"><h2>Peso</h2><button class="lk" data-a="peso">Cargar peso</button></div>${ps.length?linea(ps,'kg','Evolución del peso'):'<p class="vac">Es opcional. Con una vez por semana alcanza.</p>'}</section>
- <section><div class="hd"><h2>Medidas</h2><button class="lk" data-a="medidas">Cargar medidas</button></div><div class="chips">${MED.map(([k,n])=>`<button data-a="med" data-v="${k}" aria-pressed="${medSel===k}">${n}</button>`).join('')}</div>${me.length?linea(me,'cm','Evolución de '+medSel):'<p class="vac">Sin datos todavía.</p>'}</section>`}
+const pesosDe=()=>Object.entries(S.pesos).sort((a,b)=>a[0]<b[0]?-1:1);
+const difPeso=d=>Math.abs(d)<.05?'Igual que el peso inicial':`${fmt(Math.abs(d),1)} kg ${d<0?'menos':'más'} que el inicial`;
+/* peso de hoy contra el inicial: lo usan Inicio y Progreso */
+function vPeso(){const p=S.inicial,u=pesosDe().at(-1);
+ if(!p)return'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="inicial">Cargar peso inicial</button>';
+ const nuevo=u&&u[0]>p.d;return`<p class="big">${fmt(nuevo?u[1]:p.kg,1)} kg</p>${nuevo?`<p style="margin-top:6px;font-size:18px;font-weight:600">${difPeso(u[1]-p.kg)}</p><p class="mini" style="margin-top:2px">Pesado el ${fechaLarga(u[0])}</p>`:''}<div class="hd" style="margin-top:6px"><p class="mini" style="font-size:16px">Peso inicial: ${fmt(p.kg,1)} kg, ${fechaLarga(p.d)}</p><button class="lk" data-a="inicial">Cambiar</button></div>`}
+function vProg(){const p=S.inicial,l=pesosDe().filter(x=>!p||x[0]!==p.d).reverse();
+ return `<header><div><h1>Progreso</h1></div></header>${vTurno()}
+ <section><h2>Tu peso</h2>${vPeso()}${p?'<div class="btns" style="margin-top:12px"><button class="btn" data-a="peso">Agregar peso</button></div>':''}</section>
+ ${l.length?`<section><h2>Pesos cargados</h2>${l.map(([k,v])=>`<button class="row" data-a="peso" data-v="${k}"><span>${fmt(v,1)} kg<small>${fechaLarga(k)}</small></span>${p?`<span class="mini">${v-p.kg>.05?'+':''}${fmt(v-p.kg,1)} kg</span>`:''}</button>`).join('')}</section>`:''}`}
 function vAj(){const f=(a,t,c='')=>`<button class="row aj ${c}" data-a="${a}"><span>${t}</span><b aria-hidden="true">›</b></button>`;
  return `<header><div><h1>Ajustes</h1></div></header><section>${f('miClave','Cambiar contraseña')}${C.admin?f('usuarios','Usuarios'):''}${f('copias','Copia de seguridad')}${f('salir','Cerrar sesión','sal')}<p class="mini est" style="margin-top:14px">${TX[est]||''}</p></section>`}
 
@@ -169,7 +149,8 @@ const A={
  tipo(v){ctx.tipo=v;$$('#tipos button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('#cual').hidden=v!=='Otra'},
  min(v){$('[name=min]',dlg).value=v;minSel()},
  borrarAct(){const{e,k}=ctx,d=dia(k);d.ej=d.ej.filter(x=>x.id!==e.id);save();cerrar();render();toast('Eliminado')},
- peso(){hoja('Cargar peso',`<form data-f="peso"><div class="g2">${inp('kg','Peso en kg',ultPeso())}<label class="f">Fecha<input type="date" name="d" max="${hoy()}" value="${hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
+ peso(v){ctx={k:v};hoja(v?'Editar peso':'Agregar peso',`<form data-f="peso"><div class="g2">${inp('kg','Peso en kg',v?S.pesos[v]:'')}<label class="f">Fecha<input type="date" name="d" max="${hoy()}" value="${v||hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button>${btnEl(v,'borrarPeso')}</div></form>`)},
+ borrarPeso(){delete S.pesos[ctx.k];save();cerrar();render();toast('Eliminado')},
  async actualizar(v,b){b.disabled=true;$('span',b).textContent='Buscando…';
   try{const x=await fetch('./',{cache:'reload'});if(!x.ok)throw 0;for(const js of(await x.text()).match(/\w+\.js\?v=\d+/g))if(!(await fetch(js,{cache:'reload'})).ok)throw 0;const w=await navigator.serviceWorker?.getRegistration();w?.update().catch(()=>{});
    try{sessionStorage.setItem('act','1')}catch(e){}location.reload()}
@@ -178,8 +159,6 @@ const A={
  turno(){const t=S.turno&&S.turno.d>=ymd(new Date())?S.turno:null;hoja('Turno con el médico',`<form data-f="turno"><div class="g2"><label class="f">Día<input type="date" name="d" min="${ymd(new Date())}" value="${t?.d||''}"></label><label class="f">Hora<input type="time" name="h" value="${esc(t?.h||'')}"></label></div><label class="f">Médico o lugar <small>(opcional)</small><input name="n" maxlength="80" autocomplete="off" value="${esc(t?.n||'')}"></label><p class="err"></p><div class="btns"><button class="btn">Guardar</button>${btnEl(t,'borrarTurno')}</div></form>`)},
  borrarTurno(){S.turno=null;save();cerrar();render();toast('Eliminado')},
  inicial(){const p=S.inicial;hoja('Peso inicial',`<form data-f="inicial"><div class="g2">${inp('kg','Peso en kg',p?.kg)}<label class="f">Qué día te pesaste<input type="date" name="d" max="${hoy()}" value="${p?.d||hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
- medidas(){const a=S.medidas[hoy()]||{};hoja('Cargar medidas',`<p class="mini">En centímetros. Completá solo las que quieras seguir.</p><form data-f="medidas"><div class="g2">${MED.map(([k,n])=>inp(k,n,a[k])).join('')}</div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
- med(v){medSel=v;render()},
  copias(){hoja('Copia de seguridad','<p>Tus datos ya quedan guardados en tu cuenta. Si querés, además podés bajarte un archivo con todo.</p><div class="btns"><button class="btn" data-a="exportar">Guardar copia</button><button class="btn s" data-a="importar">Recuperar copia</button></div>')},
  async exportar(){toast('Preparando la copia…');try{const p=[JSON.stringify(S)+'\n'];for(const id of usadas(S)){const b=await obtenerFoto(id);if(b)p.push(new Blob([JSON.stringify({id,d:await a64(b)})+'\n']))}
    copia=new File(p,`aluma-fit-${hoy()}.json`,{type:'application/json'})}catch(e){return toast('No se pudo preparar la copia. Probá de nuevo.')}
@@ -198,10 +177,9 @@ const F={
   const d=dia(c.k),ids=c.fotos.map(x=>x.id);if(c.e){const v=c.e.fotos||[];d.com=d.com.map(x=>x.id===c.e.id?{...x,n,fotos:ids}:x);if(save())v.filter(x=>!ids.includes(x)).forEach(tirarFoto)}else d.com.push({id:uid(),m:c.m,n,fotos:ids});navigator.storage?.persist?.()},
  act(f){const n=ctx.tipo==='Otra'?f.cual.value.trim():ctx.tipo,min=Math.round(num(f.min.value));if(!ctx.tipo)return'Elegí qué hiciste.';if(!n)return'Escribí cuál fue la actividad.';if(!r(min,1,900))return'Poné cuántos minutos.';
   const x={id:ctx.e?.id||uid(),t:'c',n,min,nota:f.nota.value.trim()},d=dia(ctx.k);if(ctx.e)d.ej=d.ej.map(y=>y.id===x.id?x:y);else d.ej.push(x)},
- peso(f){const v=num(f.kg.value),d=f.d.value;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';S.pesos[d]=v;inicialDe()},
+ peso(f){const v=num(f.kg.value),d=f.d.value;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';if(S.inicial?.d===d)return'Ese día ya está tu peso inicial. Para corregirlo, usá Cambiar.';if(ctx.k&&ctx.k!==d)delete S.pesos[ctx.k];S.pesos[d]=v;inicialDe()},
  turno(f){const d=f.d.value;if(!d||d<ymd(new Date()))return'Elegí el día del turno, de hoy en adelante.';S.turno={d,h:f.h.value,n:f.n.value.trim()}},
  inicial(f){const v=num(f.kg.value),d=f.d.value,p=S.inicial;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';if(p&&S.pesos[p.d]===p.kg)delete S.pesos[p.d];S.pesos[d]=v;S.inicial={kg:v,d}},
- medidas(f){const o={...S.medidas[hoy()]};for(const[k,n]of MED){if(!f[k].value.trim()){delete o[k];continue}const v=num(f[k].value);if(!r(v,10,250))return`Revisá ${n.toLowerCase()}: va en centímetros.`;o[k]=v}if(!Object.keys(o).length)return'Completá al menos una medida.';S.medidas[hoy()]=o},
 };
 let ocupado=false;
 document.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{const f=e.target,m=await F[f.dataset.f](f);if(m){$('.err',f).textContent=m;return}if(m===false)return;const ok=save();cerrar();render();if(ok)toast(/^(entrar|alta)$/.test(f.dataset.f)?'¡Listo, '+mayus(S.nombre||C.nombre)+'!':'Guardado')}finally{ocupado=false}});

@@ -64,13 +64,12 @@ function avisos(){
  return h}
 const mayus=t=>t[0].toUpperCase()+t.slice(1);
 const fechaLarga=k=>pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
-const vCentrum=k=>{const on=!!ver(k).centrum;return`<button class="hab" data-a="centrum" data-v="${k}" aria-pressed="${on}"><span class="chk" aria-hidden="true">✓</span><span><b style="font-weight:600">${on?'Centrum tomada':'No olvidar tomar la Centrum'}</b><span class="mini" style="display:block">Complejo vitamínico</span></span></button>`};
 function vTurno(){const t=S.turno,h=ymd(new Date()),n=t?Math.round((pd(t.d)-pd(h))/864e5):0;
  return `<section><div class="hd"><h2>Próximo turno con el médico</h2>${t?`<button class="lk" data-a="turno">${n<0?'Cargar otro':'Cambiar'}</button>`:''}</div>${!t?'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="turno">Cargar turno</button>':`<p style="font-size:22px;font-weight:600;line-height:1.3">${larga(t.d)}${t.h?', '+esc(t.h)+' h':''}</p>${t.n?`<p style="overflow-wrap:anywhere">${esc(t.n)}</p>`:''}<p class="mini" style="margin-top:4px;font-size:16px">${n<0?'Este turno ya pasó.':n===0?'Es hoy.':n===1?'Es mañana.':`Faltan ${n} días.`}</p>`}</section>`}
 function vInicio(){const p=S.inicial;
  return `<header><div><div class="hd"><h1 style="font-size:40px;overflow-wrap:anywhere">${esc(mayus(S.nombre||C.nombre))}</h1><button class="act" data-a="actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.7 4.5M20 4v7h-7"/></svg><span>Actualizar</span></button></div><p style="margin-top:4px">${larga(hoy())}</p><p class="est" data-solo="mal" style="margin-top:6px;color:#fff" ${est==='red'||est==='mal'?'':'hidden'}>${TX[est]||''}</p></div></header>${avisos()}
  <section><div class="hd"><h2>Peso inicial</h2>${p?'<button class="lk" data-a="inicial">Cambiar</button>':''}</div>${p?`<p class="big">${fmt(p.kg,1)} kg</p><p class="mini" style="margin-top:6px;font-size:16px">${fechaLarga(p.d)}</p>`:'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="inicial">Cargar peso inicial</button>'}</section>
- ${vTurno()}<section>${vCentrum(hoy())}</section>
+ ${vTurno()}
  <section><button class="btn cargar" data-a="hoy">Cargar día</button></section>`}
 function vDia(){
  const k=dk(),d=ver(k),m=S.perfil,h0=hoy();

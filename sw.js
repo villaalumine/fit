@@ -1,4 +1,4 @@
-const C='aluma-fit-8',F=['./','index.html','app.js?v=8','cuenta.js?v=8','rubik.woff2','icon-192.png','manifest.webmanifest'];
+const C='aluma-fit-9',F=['./','index.html','app.js?v=9','cuenta.js?v=9','rubik.woff2','icon-192.png','manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('aluma-fit-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;

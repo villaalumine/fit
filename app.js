@@ -114,14 +114,11 @@ function vProg(){
  const mi=u14.map(k=>[k,minutos(k)]),su=u14.map(k=>[k,ver(k).sueno||0]),cs=su.filter(x=>x[1]),me=Object.entries(S.medidas).filter(x=>x[1][medSel]).map(x=>[x[0],x[1][medSel]]).sort((a,b)=>a[0]<b[0]?-1:1);
  return `<header><div><h1>Progreso</h1>${act?`<p class="big" style="margin-top:14px">${fmt(act,1)} kg</p><p style="margin-bottom:0">${ps.length>1?(Math.abs(dif)<.05?'Igual que':fmt(Math.abs(dif),1)+' kg '+(dif<0?'menos':'más')+' que')+' el '+corta(ps[0][0]):'Peso actual'}</p>`:'<p>Actividad, sueño, peso y medidas.</p>'}</div></header>
  <section><h2>Actividad, últimos 14 días</h2>${mi.some(x=>x[1])?`<p class="mini">${mi.filter(x=>x[1]).length} días con actividad, ${tiempo(mi.reduce((t,x)=>t+x[1],0))} en total.</p>${barras(mi,0,'min','Minutos de actividad por día')}`:'<p class="vac">Aparece cuando cargues actividad.</p>'}</section>
- <section><h2>Sueño, últimos 14 días</h2>${cs.length?`<p class="mini">Promedio: ${fmt(cs.reduce((t,x)=>t+x[1],0)/cs.length,1)} horas.</p>${barras(su,S.perfil.sueno,'h','Horas de sueño por día')}`:'<p class="vac">Aparece cuando cargues las horas.</p>'}</section>
+ <section><h2>Sueño, últimos 14 días</h2>${cs.length?`<p class="mini">Promedio: ${fmt(cs.reduce((t,x)=>t+x[1],0)/cs.length,1)} horas.</p>${barras(su,0,'h','Horas de sueño por día')}`:'<p class="vac">Aparece cuando cargues las horas.</p>'}</section>
  <section><div class="hd"><h2>Peso</h2><button class="lk" data-a="peso">Cargar peso</button></div>${ps.length?linea(ps,'kg','Evolución del peso'):'<p class="vac">Es opcional. Con una vez por semana alcanza.</p>'}</section>
  <section><div class="hd"><h2>Medidas</h2><button class="lk" data-a="medidas">Cargar medidas</button></div><div class="chips">${MED.map(([k,n])=>`<button data-a="med" data-v="${k}" aria-pressed="${medSel===k}">${n}</button>`).join('')}</div>${me.length?linea(me,'cm','Evolución de '+medSel):'<p class="vac">Sin datos todavía.</p>'}</section>`}
-function vAj(){const p=S.perfil;
- return `<header><div><h1>Ajustes</h1></div></header>
- ${vCuenta()}
- <section><h2>Copia de seguridad</h2><p class="mini">Tus datos ya quedan guardados en tu cuenta. Si querés, además podés bajarte un archivo con todo. ${S.backup?'Última copia: '+new Date(S.backup).toLocaleDateString('es-AR')+'.':''}</p><div class="btns" style="grid-template-columns:1fr 1fr"><button class="btn" data-a="exportar">Guardar copia</button><button class="btn s" data-a="importar">Recuperar copia</button></div></section>
- <section><h2>Nombre y horarios</h2><form data-f="ajustes"><label class="f">Tu nombre<input name="n" maxlength="30" value="${esc(S.nombre)}"></label><label class="f">A qué hora termina tu día<select name="corte">${[0,1,2,3,4,5,6,7,8].map(h=>`<option value="${h}" ${h===p.corte?'selected':''}>${h?h+' de la mañana':'Medianoche'}</option>`).join('')}</select></label><p class="mini" style="margin-top:6px">Lo que cargues antes de esa hora cuenta para el día anterior. Sirve para las noches de trabajo.</p>${inp('sueno','Horas de sueño que buscás',p.sueno)}<p class="err"></p><div class="btns"><button class="btn s">Guardar ajustes</button></div></form></section>`}
+function vAj(){const f=(a,t,c='')=>`<button class="row aj ${c}" data-a="${a}"><span>${t}</span><b aria-hidden="true">›</b></button>`;
+ return `<header><div><h1>Ajustes</h1></div></header><section>${f('miClave','Cambiar contraseña')}${C.admin?f('usuarios','Usuarios'):''}${f('copias','Copia de seguridad')}${f('salir','Cerrar sesión','sal')}<p class="mini est" style="margin-top:14px">${TX[est]||''}</p></section>`}
 
 /* hojas */
 const dlg=$('#dlg');
@@ -184,12 +181,13 @@ const A={
  inicial(){const p=S.inicial;hoja('Peso inicial',`<form data-f="inicial"><div class="g2">${inp('kg','Peso en kg',p?.kg)}<label class="f">Qué día te pesaste<input type="date" name="d" max="${hoy()}" value="${p?.d||hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
  medidas(){const a=S.medidas[hoy()]||{};hoja('Cargar medidas',`<p class="mini">En centímetros. Completá solo las que quieras seguir.</p><form data-f="medidas"><div class="g2">${MED.map(([k,n])=>inp(k,n,a[k])).join('')}</div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
  med(v){medSel=v;render()},
+ copias(){hoja('Copia de seguridad','<p>Tus datos ya quedan guardados en tu cuenta. Si querés, además podés bajarte un archivo con todo.</p><div class="btns"><button class="btn" data-a="exportar">Guardar copia</button><button class="btn s" data-a="importar">Recuperar copia</button></div>')},
  async exportar(){toast('Preparando la copia…');try{const p=[JSON.stringify(S)+'\n'];for(const id of usadas(S)){const b=await obtenerFoto(id);if(b)p.push(new Blob([JSON.stringify({id,d:await a64(b)})+'\n']))}
    copia=new File(p,`aluma-fit-${hoy()}.json`,{type:'application/json'})}catch(e){return toast('No se pudo preparar la copia. Probá de nuevo.')}
   hoja('Copia lista',`<p>Incluye ${Object.keys(S.dias).length} días y ${usadas(S).size} fotos (${fmt(Math.max(.1,copia.size/1e6),1)} MB).</p><div class="btns"><button class="btn" data-a="bajar">Guardar archivo</button></div>`)},
  async bajar(){try{if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[copia]}))await navigator.share({files:[copia]});else{const a=document.createElement('a');a.href=URL.createObjectURL(copia);a.download=copia.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}}catch(e){if(e.name!=='AbortError')toast('No se pudo guardar la copia. Probá de nuevo.');return}
   S.backup=Date.now();save();cerrar();render();toast('Copia guardada')},
- importar(){const i=document.createElement('input');i.type='file';i.hidden=true;$$('body>input[type=file]').forEach(x=>x.remove());document.body.append(i);i.accept='.json,application/json';i.onchange=async()=>{if(!i.files[0])return;try{if(await restaurar(i.files[0])){render();toast('Datos recuperados')}}catch(e){render();toast('Esa copia no se pudo leer completa. Tus datos de ahora siguen igual.')}};i.click()}
+ importar(){const i=document.createElement('input');i.type='file';i.hidden=true;$$('body>input[type=file]').forEach(x=>x.remove());document.body.append(i);i.accept='.json,application/json';i.onchange=async()=>{if(!i.files[0])return;try{if(await restaurar(i.files[0])){cerrar();render();toast('Datos recuperados')}}catch(e){render();toast('Esa copia no se pudo leer completa. Tus datos de ahora siguen igual.')}};i.click()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a]?.(b.dataset.v,b)});
 document.addEventListener('input',e=>{if(e.target.name==='min')minSel()});
@@ -205,7 +203,6 @@ const F={
  turno(f){const d=f.d.value;if(!d||d<ymd(new Date()))return'Elegí el día del turno, de hoy en adelante.';S.turno={d,h:f.h.value,n:f.n.value.trim()}},
  inicial(f){const v=num(f.kg.value),d=f.d.value,p=S.inicial;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';if(p&&S.pesos[p.d]===p.kg)delete S.pesos[p.d];S.pesos[d]=v;S.inicial={kg:v,d}},
  medidas(f){const o={...S.medidas[hoy()]};for(const[k,n]of MED){if(!f[k].value.trim()){delete o[k];continue}const v=num(f[k].value);if(!r(v,10,250))return`Revisá ${n.toLowerCase()}: va en centímetros.`;o[k]=v}if(!Object.keys(o).length)return'Completá al menos una medida.';S.medidas[hoy()]=o},
- ajustes(f){const n=f.n.value.trim();if(!n)return'El nombre no puede quedar vacío.';const s=num(f.sueno.value);if(!r(s,4,12))return'Las horas de sueño van entre 4 y 12.';S.nombre=n;S.perfil.sueno=s;S.perfil.corte=+f.corte.value}
 };
 let ocupado=false;
 document.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{const f=e.target,m=await F[f.dataset.f](f);if(m){$('.err',f).textContent=m;return}if(m===false)return;const ok=save();cerrar();render();if(ok)toast(/^(entrar|alta)$/.test(f.dataset.f)?'¡Listo, '+mayus(S.nombre||C.nombre)+'!':'Guardado')}finally{ocupado=false}});

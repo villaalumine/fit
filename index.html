@@ -28,6 +28,7 @@ h1,h2,h3,p{margin:0}h2{font-size:19px;line-height:1.25;font-weight:600}
 main{max-width:620px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .pad{padding:0 18px}
 header{background:var(--slab);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 24px}
+header{box-shadow:0 0 0 100vmax var(--slab);clip-path:inset(0 -100vmax)}body{overflow-x:clip}
 header>div{max-width:620px;margin:0 auto;padding:0 18px}
 header h1{font-size:28px;font-weight:700;line-height:1.15}
 header p{color:#d5e8de}
@@ -102,8 +103,7 @@ textarea{font:inherit;font-size:17px;color:inherit;width:100%;min-height:96px;bo
 .sac{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}.sac svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .fila{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:14px 0}
 .fila:first-of-type{border-top:0}.fila h3{font-size:17px;font-weight:600}.fila p{margin-top:4px;overflow-wrap:anywhere}
-.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px;font-size:14px;color:var(--mut)}.tres b{display:block;font-size:22px;font-weight:700;line-height:1.2;color:var(--ink)}
-.ult{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.ult button{border:0;padding:0;background:none}.ult img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--soft)}
+.cargar{min-height:64px;font-size:20px;border-radius:16px}
 .tira{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.tira img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--soft)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:20;max-width:92vw;width:max-content}
 [hidden]{display:none!important}
@@ -113,6 +113,6 @@ textarea{font:inherit;font-size:17px;color:inherit;width:100%;min-height:96px;bo
 <div id="app"></div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

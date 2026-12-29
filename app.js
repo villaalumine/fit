@@ -13,6 +13,7 @@ const nuevo=()=>({v:1,perfil:{...BASE},dias:{},pesos:{},medidas:{},alimentos:[],
 let S,roto=false;
 try{const t=localStorage.getItem(KEY);S=t?{...nuevo(),...JSON.parse(t)}:nuevo()}catch(e){S=nuevo();roto=true}
 S.perfil={...BASE,...S.perfil};
+const inicialDe=()=>{if(!S.inicial){const k=Object.keys(S.pesos).sort()[0];if(k)S.inicial={kg:S.pesos[k],d:k}}};inicialDe();
 let tab='inicio',off=0,semOff=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('No se pudo guardar. Revisá que no estés en modo privado.');return false}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200);const d=$('#dlg');(d.open?d:document.body).append(t)}
@@ -64,18 +65,13 @@ function avisos(){
  const dc=S.backup?(Date.now()-S.backup)/864e5:Object.keys(S.dias).length>=7?99:0;
  if(off===0&&dc>14)h+=`<div class="aviso">${S.backup?'Hace más de dos semanas que no guardás una copia de tus datos.':'Todavía no guardaste una copia de tus datos.'}<br><button class="lk" data-a="exportar">Guardar copia ahora</button></div>`;
  return h}
-const saludo=()=>{const h=new Date().getHours();return h<6||h>=20?'Buenas noches':h<13?'Buen día':'Buenas tardes'};
 function vEntrar(){return `<header><div><h1>Aluma Fit</h1><p>Tu registro de cada día: qué comés, cuánto te movés y cuánto dormís.</p></div></header><main>${avisos()}<form class="pad" data-f="entrar"><label class="f" style="margin-top:24px;font-size:19px">¿Cómo te llamás?<input name="n" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Tu nombre"></label><p class="err"></p><div class="btns"><button class="btn">Entrar</button><button type="button" class="btn s" data-a="importar">Tengo una copia guardada</button></div></form></main>`}
-function vInicio(){
- const k=hoy(),d=ver(k),ds=semana(lunes(k)).filter(x=>x<=k),mi=ds.reduce((t,x)=>t+minutos(x),0),su=ds.map(x=>ver(x).sueno).filter(Boolean),act=ds.filter(x=>ver(x).ej.length).length;
- const fs=Object.keys(S.dias).sort().reverse().slice(0,14).flatMap(x=>ver(x).com.slice().reverse().flatMap(c=>(c.fotos||[]).map(f=>[f,x]))).slice(0,6);
- return `<header><div><p>${saludo()}</p><h1 style="font-size:36px;overflow-wrap:anywhere">${esc(S.nombre)}</h1><p style="margin-top:4px">${larga(k)}</p></div></header>${avisos()}
- <section><h2>¿Qué comiste hoy?</h2><p class="mini">Tocá una comida para cargarla con foto.</p><div class="chips">${MOM.map((n,i)=>{const on=d.com.some(x=>x.m===i);return`<button data-a="rapida" data-v="${i}" aria-pressed="${on}">${on?'✓ ':''}${n}</button>`}).join('')}</div></section>
- <section><div class="linea"><div><p>Actividad física</p><p class="mini">${d.ej.length?esc(d.ej.map(e=>e.n+(e.min?', '+tiempo(e.min):'')).join('. ')):'¿Te moviste hoy?'}</p></div><button class="mas" data-a="act" aria-label="Agregar actividad">+</button></div>
- <div class="linea"><div><p>Horas de sueño</p><p class="mini">La noche anterior</p></div><div class="step"><button class="mas" data-a="sueno" data-v="-0.5" aria-label="Media hora menos" ${d.sueno?'':'disabled'}>−</button><b>${d.sueno?fmt(d.sueno,1)+' h':'Cargar'}</b><button class="mas" data-a="sueno" data-v="0.5" aria-label="Media hora más">+</button></div></div>
- <div class="btns"><button class="btn" data-a="tab" data-v="dia">Ver el día completo</button></div></section>
- <section><div class="hd"><h2>Tu semana</h2><button class="lk" data-a="tab" data-v="plan">Ver planilla</button></div><div class="tres"><div><b>${act}</b>${act===1?'día':'días'} con actividad</div><div><b>${mi<60?mi+' min':Math.floor(mi/60)+':'+String(mi%60).padStart(2,'0')+' h'}</b>en movimiento</div><div><b>${su.length?fmt(su.reduce((a,b)=>a+b,0)/su.length,1)+' h':'—'}</b>de sueño por noche</div></div></section>
- ${fs.length?`<section><h2>Últimas comidas</h2><div class="ult">${fs.map(([f,x])=>`<button data-a="ir" data-v="${x}" aria-label="Ver ${larga(x)}">${foto(f,'')}</button>`).join('')}</div></section>`:''}`}
+const mayus=t=>t[0].toUpperCase()+t.slice(1);
+const fechaLarga=k=>pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+function vInicio(){const p=S.inicial;
+ return `<header><div><h1 style="font-size:40px;overflow-wrap:anywhere">${esc(mayus(S.nombre))}</h1><p style="margin-top:4px">${larga(hoy())}</p></div></header>${avisos()}
+ <section><div class="hd"><h2>Peso inicial</h2>${p?'<button class="lk" data-a="inicial">Cambiar</button>':''}</div>${p?`<p class="big">${fmt(p.kg,1)} kg</p><p class="mini" style="margin-top:6px;font-size:16px">${fechaLarga(p.d)}</p>`:'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="inicial">Cargar peso inicial</button>'}</section>
+ <section><button class="btn cargar" data-a="hoy">Cargar día</button></section>`}
 function vDia(){
  const k=dk(),d=ver(k),m=S.perfil,h0=hoy();
  let h=`<header><div>${nav2('dia',off===0?'Hoy, '+pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long'}):larga(k),off>=0)}<div class="sem">${semana(lunes(k)).map(x=>`<button data-a="ir" data-v="${x}" class="${hay(x)?'con':''}" ${x===k?'aria-current="date"':''} ${x>h0?'disabled':''} aria-label="${larga(x)}${hay(x)?', con registro':''}">${'DLMMJVS'[pd(x).getDay()]}<b>${pd(x).getDate()}</b><i></i></button>`).join('')}</div></div></header>`;
@@ -154,7 +150,7 @@ async function restaurar(file){
    if(Object.keys(S.dias).length&&!confirm(`Se reemplaza todo lo que hay ahora por la copia, que tiene ${Object.keys(o.dias).length} días cargados. ¿Seguimos?`))return false;d=o;toast('Recuperando…')}
   else await ponerFoto(String(o.id),de64(o.d));return true};
  for(;;){const{done,value}=await rd.read();buf+=done?td.decode():td.decode(value,{stream:true});const p=buf.split('\n');buf=done?'':p.pop();for(const l of p)if(!await linea(l))return false;if(done)break}
- if(!d)throw 0;S={...nuevo(),...d};S.perfil={...BASE,...S.perfil};if(!save())return false;roto=false;
+ if(!d)throw 0;S={...nuevo(),...d};S.perfil={...BASE,...S.perfil};inicialDe();if(!save())return false;roto=false;
  const u=usadas(S);for(const id of await idsFotos())if(!u.has(id))await sacarFoto(id);return true}
 
 /* acciones */
@@ -167,7 +163,7 @@ const A={
  sueno(v){const d=dia(dk());d.sueno=d.sueno?Math.min(16,Math.max(0,d.sueno+ +v))||null:S.perfil.sueno;save();render()},
  hab(v){const d=dia(dk());d.hab=d.hab.includes(v)?d.hab.filter(x=>x!==v):[...d.hab,v];save();render()},
  habitos:hojaHab,borrarHab(v){S.habitos=S.habitos.filter(x=>x.id!==v);save();render();hojaHab()},
- comida(v){hojaCom(+v)},rapida(v){hojaCom(+v,ver(dk()).com.filter(c=>c.m===+v).at(-1))},verCom(v){const e=ver(dk()).com.find(c=>c.id===v);if(e)hojaCom(e.m,e)},
+ comida(v){hojaCom(+v)},hoy(){off=0;tab='dia';render();scrollTo(0,0)},verCom(v){const e=ver(dk()).com.find(c=>c.id===v);if(e)hojaCom(e.m,e)},
  sacar(){const c=ctx,i=document.createElement('input');i.type='file';i.hidden=true;$$('body>input[type=file]').forEach(x=>x.remove());document.body.append(i);i.accept='image/*';i.multiple=true;i.onchange=async()=>{
   const fs=[...i.files].slice(0,6-c.fotos.length);if(!fs.length){if(i.files.length)toast('Hasta 6 fotos por comida.');return}
   c.n++;const s=$('.sac span',dlg);if(s)s.textContent='Preparando foto…';
@@ -180,6 +176,7 @@ const A={
  min(v){$('[name=min]',dlg).value=v;minSel()},
  borrarAct(){const{e,k}=ctx,d=dia(k);d.ej=d.ej.filter(x=>x.id!==e.id);save();cerrar();render();toast('Eliminado')},
  peso(){hoja('Cargar peso',`<form data-f="peso"><div class="g2">${inp('kg','Peso en kg',ultPeso())}<label class="f">Fecha<input type="date" name="d" max="${hoy()}" value="${hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
+ inicial(){const p=S.inicial;hoja('Peso inicial',`<form data-f="inicial"><div class="g2">${inp('kg','Peso en kg',p?.kg)}<label class="f">Qué día te pesaste<input type="date" name="d" max="${hoy()}" value="${p?.d||hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
  medidas(){const a=S.medidas[hoy()]||{};hoja('Cargar medidas',`<p class="mini">En centímetros. Completá solo las que quieras seguir.</p><form data-f="medidas"><div class="g2">${MED.map(([k,n])=>inp(k,n,a[k])).join('')}</div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
  med(v){medSel=v;render()},
  async exportar(){toast('Preparando la copia…');try{const p=[JSON.stringify(S)+'\n'];for(const id of usadas(S)){const b=await leerFoto(id);if(b)p.push(new Blob([JSON.stringify({id,d:await a64(b)})+'\n']))}
@@ -199,7 +196,8 @@ const F={
   const d=dia(c.k),ids=c.fotos.map(x=>x.id);if(c.e){const v=c.e.fotos||[];d.com=d.com.map(x=>x.id===c.e.id?{...x,n,fotos:ids}:x);if(save())v.filter(x=>!ids.includes(x)).forEach(x=>sacarFoto(x).catch(()=>{}))}else d.com.push({id:uid(),m:c.m,n,fotos:ids});navigator.storage?.persist?.()},
  act(f){const n=ctx.tipo==='Otra'?f.cual.value.trim():ctx.tipo,min=Math.round(num(f.min.value));if(!ctx.tipo)return'Elegí qué hiciste.';if(!n)return'Escribí cuál fue la actividad.';if(!r(min,1,900))return'Poné cuántos minutos.';
   const x={id:ctx.e?.id||uid(),t:'c',n,min,nota:f.nota.value.trim()},d=dia(ctx.k);if(ctx.e)d.ej=d.ej.map(y=>y.id===x.id?x:y);else d.ej.push(x)},
- peso(f){const v=num(f.kg.value),d=f.d.value;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';S.pesos[d]=v},
+ peso(f){const v=num(f.kg.value),d=f.d.value;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';S.pesos[d]=v;inicialDe()},
+ inicial(f){const v=num(f.kg.value),d=f.d.value,p=S.inicial;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';if(p&&S.pesos[p.d]===p.kg)delete S.pesos[p.d];S.pesos[d]=v;S.inicial={kg:v,d}},
  medidas(f){const o={...S.medidas[hoy()]};for(const[k,n]of MED){if(!f[k].value.trim()){delete o[k];continue}const v=num(f[k].value);if(!r(v,10,250))return`Revisá ${n.toLowerCase()}: va en centímetros.`;o[k]=v}if(!Object.keys(o).length)return'Completá al menos una medida.';S.medidas[hoy()]=o},
  entrar(f){const n=f.n.value.trim();if(!n)return'Escribí tu nombre para entrar.';S.nombre=n;tab='inicio';navigator.storage?.persist?.()},
  ajustes(f){const n=f.n.value.trim();if(!n)return'El nombre no puede quedar vacío.';const s=num(f.sueno.value);if(!r(s,4,12))return'Las horas de sueño van entre 4 y 12.';S.nombre=n;S.perfil.sueno=s;S.perfil.corte=+f.corte.value},

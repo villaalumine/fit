@@ -5,7 +5,7 @@
 <script>if(location.protocol==='http:'&&location.hostname==='fit.alumapp.com.ar')location.replace('https://'+location.host+location.pathname)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Aluma Fit</title>
-<meta name="description" content="Comidas, ejercicio, agua, sueño y hábitos en un solo lugar.">
+<meta name="description" content="Registro diario de comidas con foto, actividad física y sueño.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0d5c3f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -40,9 +40,6 @@ header :focus-visible{outline-color:var(--lima)}
 header .big{color:#fff}.big+p{margin:4px 0 18px;font-size:17px}
 .bar{height:10px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--lima);border-radius:9px}
-.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px;font-size:14px}
-.macros b{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.macros .bar{height:6px;margin-top:6px}
 section{padding:22px 18px 0}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .lk{border:0;background:none;color:var(--gr);font-weight:600;padding:10px 0;min-height:44px;text-align:left}
@@ -83,9 +80,6 @@ input::placeholder{color:var(--mut)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chips button{border:0;border-radius:99px;background:var(--soft);min-height:44px;padding:0 16px;font-size:15px}
 .chips [aria-pressed=true]{background:var(--btn);color:var(--btnt)}
-.tot{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:16px}
-.tot b{font-size:28px;font-weight:700;display:block;line-height:1.2;font-variant-numeric:tabular-nums}
-.ser{display:grid;grid-template-columns:26px 1fr 1fr 44px;gap:8px;align-items:center;margin-top:8px}.ser input{margin:0}
 .err{color:var(--bad);margin-top:12px;font-weight:500}.err:empty{display:none}
 .aviso{background:var(--soft);border-radius:14px;padding:14px 16px;margin:18px 18px 0}
 figure{margin:8px 0 0;position:relative}svg.gr{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
@@ -95,6 +89,20 @@ figure{margin:8px 0 0;position:relative}svg.gr{display:block;width:100%;height:a
 details{margin-top:6px}summary{color:var(--gr);font-weight:500;min-height:44px;display:flex;align-items:center;cursor:pointer}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:7px 0;border-bottom:1px solid var(--line);font-weight:400}td:last-child,th:last-child{text-align:right}
 .vac{color:var(--mut);padding:8px 0}
+textarea{font:inherit;font-size:17px;color:inherit;width:100%;min-height:96px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:12px 14px;margin-top:6px;resize:vertical}
+.sem{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.sem button{border:0;background:none;color:#fff;border-radius:12px;min-height:62px;padding:6px 0;font-size:13px;display:grid;justify-items:center;align-content:center;gap:2px}
+.sem b{font-size:19px;font-weight:600;line-height:1.1}.sem i{width:6px;height:6px;border-radius:50%}.sem .con i{background:var(--lima)}
+.sem [aria-current]{background:#fff;color:#0d5c3f}.sem [aria-current].con i{background:#0d5c3f}.sem button:disabled{opacity:.35}
+.plato{display:block;width:100%;border:0;background:none;padding:4px 0 14px;text-align:left}
+.plato p{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.fotos{display:grid;gap:6px;grid-template-columns:1fr 1fr}.fotos>:first-child:nth-last-child(odd){grid-column:1/-1}
+.fotos img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:var(--soft)}
+.edi{display:grid;gap:10px;margin-top:12px}.edi div{position:relative}.edi img{display:block;width:100%;max-height:50dvh;object-fit:contain;border-radius:14px;background:var(--soft)}.edi .x{position:absolute;top:8px;right:8px;background:var(--bg)}
+.sac{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}.sac svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.fila{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:14px 0}
+.fila:first-of-type{border-top:0}.fila h3{font-size:17px;font-weight:600}.fila p{margin-top:4px;overflow-wrap:anywhere}
+.tira{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.tira img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--soft)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:20;max-width:92vw;width:max-content}
 [hidden]{display:none!important}
 </style>
@@ -103,7 +111,6 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <div id="app"></div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="alimentos.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

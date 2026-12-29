@@ -72,7 +72,7 @@ const vCentrum=k=>{const on=!!ver(k).centrum;return`<button class="hab" data-a="
 function vTurno(){const t=S.turno,h=ymd(new Date()),n=t?Math.round((pd(t.d)-pd(h))/864e5):0;
  return `<section><div class="hd"><h2>Próximo turno con el médico</h2>${t?`<button class="lk" data-a="turno">${n<0?'Cargar otro':'Cambiar'}</button>`:''}</div>${!t?'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="turno">Cargar turno</button>':`<p style="font-size:22px;font-weight:600;line-height:1.3">${larga(t.d)}${t.h?', '+esc(t.h)+' h':''}</p>${t.n?`<p style="overflow-wrap:anywhere">${esc(t.n)}</p>`:''}<p class="mini" style="margin-top:4px;font-size:16px">${n<0?'Este turno ya pasó.':n===0?'Es hoy.':n===1?'Es mañana.':`Faltan ${n} días.`}</p>`}</section>`}
 function vInicio(){const p=S.inicial;
- return `<header><div><h1 style="font-size:40px;overflow-wrap:anywhere">${esc(mayus(S.nombre))}</h1><p style="margin-top:4px">${larga(hoy())}</p></div></header>${avisos()}
+ return `<header><div><div class="hd"><h1 style="font-size:40px;overflow-wrap:anywhere">${esc(mayus(S.nombre))}</h1><button class="act" data-a="actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.7 4.5M20 4v7h-7"/></svg><span>Actualizar</span></button></div><p style="margin-top:4px">${larga(hoy())}</p></div></header>${avisos()}
  <section><div class="hd"><h2>Peso inicial</h2>${p?'<button class="lk" data-a="inicial">Cambiar</button>':''}</div>${p?`<p class="big">${fmt(p.kg,1)} kg</p><p class="mini" style="margin-top:6px;font-size:16px">${fechaLarga(p.d)}</p>`:'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="inicial">Cargar peso inicial</button>'}</section>
  ${vTurno()}<section>${vCentrum(hoy())}</section>
  <section><button class="btn cargar" data-a="hoy">Cargar día</button></section>`}
@@ -181,6 +181,10 @@ const A={
  min(v){$('[name=min]',dlg).value=v;minSel()},
  borrarAct(){const{e,k}=ctx,d=dia(k);d.ej=d.ej.filter(x=>x.id!==e.id);save();cerrar();render();toast('Eliminado')},
  peso(){hoja('Cargar peso',`<form data-f="peso"><div class="g2">${inp('kg','Peso en kg',ultPeso())}<label class="f">Fecha<input type="date" name="d" max="${hoy()}" value="${hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
+ async actualizar(v,b){b.disabled=true;$('span',b).textContent='Buscando…';
+  try{const x=await fetch('./',{cache:'reload'});if(!x.ok)throw 0;const js=(await x.text()).match(/app\.js\?v=\d+/);if(!js)throw 0;if(!(await fetch(js[0],{cache:'reload'})).ok)throw 0;const w=await navigator.serviceWorker?.getRegistration();w?.update().catch(()=>{});
+   try{sessionStorage.setItem('act','1')}catch(e){}location.reload()}
+  catch(e){b.disabled=false;$('span',b).textContent='Actualizar';toast('No se pudo actualizar. Fijate si tenés internet.')}},
  centrum(v){const d=dia(v);d.centrum=!d.centrum;save();render()},
  turno(){const t=S.turno&&S.turno.d>=ymd(new Date())?S.turno:null;hoja('Turno con el médico',`<form data-f="turno"><div class="g2"><label class="f">Día<input type="date" name="d" min="${ymd(new Date())}" value="${t?.d||''}"></label><label class="f">Hora<input type="time" name="h" value="${esc(t?.h||'')}"></label></div><label class="f">Médico o lugar <small>(opcional)</small><input name="n" maxlength="80" autocomplete="off" value="${esc(t?.n||'')}"></label><p class="err"></p><div class="btns"><button class="btn">Guardar</button>${btnEl(t,'borrarTurno')}</div></form>`)},
  borrarTurno(){S.turno=null;save();cerrar();render();toast('Eliminado')},
@@ -216,4 +220,5 @@ let ocupado=false;
 document.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{const f=e.target,m=await F[f.dataset.f](f);if(m){$('.err',f).textContent=m;return}if(m===false)return;const ok=save();cerrar();render();if(ok)toast(f.dataset.f==='entrar'?'¡Listo, '+S.nombre+'!':'Guardado')}finally{ocupado=false}});
 let ult=hoy();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ult!==hoy()){ult=hoy();if(!dlg.open){off=0;semOff=0;render()}}});
 render();
+try{if(sessionStorage.getItem('act')){sessionStorage.removeItem('act');toast('App actualizada')}}catch(e){}
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

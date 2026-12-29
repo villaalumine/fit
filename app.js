@@ -40,7 +40,7 @@ const corta=k=>{const d=pd(k);return d.getDate()+'/'+(d.getMonth()+1)};
 const larga=k=>{const s=pd(k).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)};
 const ver=k=>({com:[],ej:[],agua:0,sueno:null,hab:[],...S.dias[k]});
 const dia=k=>S.dias[k]=ver(k);
-const hay=k=>{const d=ver(k);return!!(d.com.length||d.ej.length||d.sueno)};
+const hay=k=>{const d=ver(k);return!!(d.com.length||d.ej.length||d.sueno||d.centrum)};
 const minutos=k=>ver(k).ej.reduce((t,e)=>t+(e.min||0),0);
 const ultPeso=()=>{const k=Object.keys(S.pesos).sort().pop();return k?S.pesos[k]:S.perfil.peso||''};
 const tiempo=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
@@ -68,15 +68,20 @@ function avisos(){
 function vEntrar(){return `<header><div><h1>Aluma Fit</h1><p>Tu registro de cada día: qué comés, cuánto te movés y cuánto dormís.</p></div></header><main>${avisos()}<form class="pad" data-f="entrar"><label class="f" style="margin-top:24px;font-size:19px">¿Cómo te llamás?<input name="n" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Tu nombre"></label><p class="err"></p><div class="btns"><button class="btn">Entrar</button><button type="button" class="btn s" data-a="importar">Tengo una copia guardada</button></div></form></main>`}
 const mayus=t=>t[0].toUpperCase()+t.slice(1);
 const fechaLarga=k=>pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+const vCentrum=k=>{const on=!!ver(k).centrum;return`<button class="hab" data-a="centrum" data-v="${k}" aria-pressed="${on}"><span class="chk" aria-hidden="true">✓</span><span><b style="font-weight:600">${on?'Centrum tomada':'No olvidar tomar la Centrum'}</b><span class="mini" style="display:block">Complejo vitamínico</span></span></button>`};
+function vTurno(){const t=S.turno,h=ymd(new Date()),n=t?Math.round((pd(t.d)-pd(h))/864e5):0;
+ return `<section><div class="hd"><h2>Próximo turno con el médico</h2>${t?`<button class="lk" data-a="turno">${n<0?'Cargar otro':'Cambiar'}</button>`:''}</div>${!t?'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="turno">Cargar turno</button>':`<p style="font-size:22px;font-weight:600;line-height:1.3">${larga(t.d)}${t.h?', '+esc(t.h)+' h':''}</p>${t.n?`<p style="overflow-wrap:anywhere">${esc(t.n)}</p>`:''}<p class="mini" style="margin-top:4px;font-size:16px">${n<0?'Este turno ya pasó.':n===0?'Es hoy.':n===1?'Es mañana.':`Faltan ${n} días.`}</p>`}</section>`}
 function vInicio(){const p=S.inicial;
  return `<header><div><h1 style="font-size:40px;overflow-wrap:anywhere">${esc(mayus(S.nombre))}</h1><p style="margin-top:4px">${larga(hoy())}</p></div></header>${avisos()}
  <section><div class="hd"><h2>Peso inicial</h2>${p?'<button class="lk" data-a="inicial">Cambiar</button>':''}</div>${p?`<p class="big">${fmt(p.kg,1)} kg</p><p class="mini" style="margin-top:6px;font-size:16px">${fechaLarga(p.d)}</p>`:'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="inicial">Cargar peso inicial</button>'}</section>
+ ${vTurno()}<section>${vCentrum(hoy())}</section>
  <section><button class="btn cargar" data-a="hoy">Cargar día</button></section>`}
 function vDia(){
  const k=dk(),d=ver(k),m=S.perfil,h0=hoy();
  let h=`<header><div>${nav2('dia',off===0?'Hoy, '+pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long'}):larga(k),off>=0)}<div class="sem">${semana(lunes(k)).map(x=>`<button data-a="ir" data-v="${x}" class="${hay(x)?'con':''}" ${x===k?'aria-current="date"':''} ${x>h0?'disabled':''} aria-label="${larga(x)}${hay(x)?', con registro':''}">${'DLMMJVS'[pd(x).getDay()]}<b>${pd(x).getDate()}</b><i></i></button>`).join('')}</div></div></header>`;
  h+='<section><h2>Qué comiste</h2>'+MOM.map((n,i)=>`<div class="com"><div class="hd"><h3 style="font-size:17px;font-weight:600">${n}</h3><button class="mas" data-a="comida" data-v="${i}" aria-label="Agregar ${n}">+</button></div>${d.com.filter(x=>x.m===i).map(x=>`<button class="plato" data-a="verCom" data-v="${esc(x.id)}">${x.fotos?.length?`<span class="fotos">${x.fotos.map(f=>foto(f,x.n||n)).join('')}</span>`:''}${x.n?`<p>${esc(x.n)}</p>`:''}</button>`).join('')}</div>`).join('')+'</section>';
  h+=`<section><div class="hd"><h2>Actividad física</h2><button class="mas" data-a="act" aria-label="Agregar actividad">+</button></div>${d.ej.map(e=>`<button class="row" data-a="verAct" data-v="${esc(e.id)}"><span>${esc(e.n)}${detAct(e)?`<small>${esc(detAct(e))}</small>`:''}</span>${e.min?`<b>${tiempo(e.min)}</b>`:''}</button>`).join('')||'<p class="vac">Sin actividad cargada.</p>'}</section>
+ <section>${vCentrum(k)}</section>
  <section><h2>Sueño y agua</h2>
  <div class="linea"><div><p>Horas de sueño</p><p class="mini">La noche anterior</p></div><div class="step"><button class="mas" data-a="sueno" data-v="-0.5" aria-label="Media hora menos" ${d.sueno?'':'disabled'}>−</button><b>${d.sueno?fmt(d.sueno,1)+' h':'Cargar'}</b><button class="mas" data-a="sueno" data-v="0.5" aria-label="Media hora más">+</button></div></div>
  <div class="linea"><div><p>Agua</p><p class="mini">De a un vaso</p></div><div class="step"><button class="mas" data-a="agua" data-v="-250" aria-label="Sacar un vaso" ${d.agua?'':'disabled'}>−</button><b>${fmt(d.agua/1000,2)} l</b><button class="mas" data-a="agua" data-v="250" aria-label="Sumar un vaso de 250 ml">+</button></div></div></section>
@@ -87,7 +92,7 @@ const detAct=e=>e.ser?e.ser.map(s=>`${s[0]}${s[1]?' × '+fmt(s[1],1)+' kg':' rep
 function vPlan(){
  const l=mas(lunes(hoy()),semOff*7),ds=semana(l).filter(x=>x<=hoy()),su=ds.map(x=>ver(x).sueno).filter(Boolean),mi=ds.reduce((t,x)=>t+minutos(x),0);
  return `<header><div>${nav2('sem',semOff===0?'Esta semana':'Del '+corta(l)+' al '+corta(mas(l,6)),semOff>=0)}<p>${tiempo(mi)} de actividad${su.length?` y ${fmt(su.reduce((a,b)=>a+b,0)/su.length,1)} h de sueño por noche`:''}</p></div></header><section>${ds.reverse().map(x=>{const d=ver(x),fs=d.com.slice().sort((a,b)=>a.m-b.m).flatMap(c=>c.fotos||[]);
-  return`<button class="fila" data-a="ir" data-v="${x}"><h3>${larga(x)}</h3>${fs.length?`<span class="tira">${fs.slice(0,10).map(f=>foto(f,'Comida')).join('')}</span>`:''}${hay(x)?MOM.map((n,i)=>{const t=d.com.filter(c=>c.m===i);return t.length?`<p><span class="mini">${n}:</span> ${esc(t.map(c=>c.n||'con foto').join(', '))}</p>`:''}).join('')+(d.ej.length?`<p><span class="mini">Actividad:</span> ${esc(d.ej.map(e=>e.n+(e.min?' '+tiempo(e.min):'')).join(', '))}</p>`:'')+(d.sueno?`<p><span class="mini">Sueño:</span> ${fmt(d.sueno,1)} h</p>`:''):'<p class="mini">Sin registro. Tocá para completarlo.</p>'}</button>`}).join('')}</section>`}
+  return`<button class="fila" data-a="ir" data-v="${x}"><h3>${larga(x)}</h3>${fs.length?`<span class="tira">${fs.slice(0,10).map(f=>foto(f,'Comida')).join('')}</span>`:''}${hay(x)?MOM.map((n,i)=>{const t=d.com.filter(c=>c.m===i);return t.length?`<p><span class="mini">${n}:</span> ${esc(t.map(c=>c.n||'con foto').join(', '))}</p>`:''}).join('')+(d.ej.length?`<p><span class="mini">Actividad:</span> ${esc(d.ej.map(e=>e.n+(e.min?' '+tiempo(e.min):'')).join(', '))}</p>`:'')+(d.sueno?`<p><span class="mini">Sueño:</span> ${fmt(d.sueno,1)} h</p>`:'')+(d.centrum?'<p><span class="mini">Centrum:</span> tomada</p>':''):'<p class="mini">Sin registro. Tocá para completarlo.</p>'}</button>`}).join('')}</section>`}
 
 /* gráficos: una sola serie por gráfico */
 let G=[];
@@ -176,6 +181,9 @@ const A={
  min(v){$('[name=min]',dlg).value=v;minSel()},
  borrarAct(){const{e,k}=ctx,d=dia(k);d.ej=d.ej.filter(x=>x.id!==e.id);save();cerrar();render();toast('Eliminado')},
  peso(){hoja('Cargar peso',`<form data-f="peso"><div class="g2">${inp('kg','Peso en kg',ultPeso())}<label class="f">Fecha<input type="date" name="d" max="${hoy()}" value="${hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
+ centrum(v){const d=dia(v);d.centrum=!d.centrum;save();render()},
+ turno(){const t=S.turno&&S.turno.d>=ymd(new Date())?S.turno:null;hoja('Turno con el médico',`<form data-f="turno"><div class="g2"><label class="f">Día<input type="date" name="d" min="${ymd(new Date())}" value="${t?.d||''}"></label><label class="f">Hora<input type="time" name="h" value="${esc(t?.h||'')}"></label></div><label class="f">Médico o lugar <small>(opcional)</small><input name="n" maxlength="80" autocomplete="off" value="${esc(t?.n||'')}"></label><p class="err"></p><div class="btns"><button class="btn">Guardar</button>${btnEl(t,'borrarTurno')}</div></form>`)},
+ borrarTurno(){S.turno=null;save();cerrar();render();toast('Eliminado')},
  inicial(){const p=S.inicial;hoja('Peso inicial',`<form data-f="inicial"><div class="g2">${inp('kg','Peso en kg',p?.kg)}<label class="f">Qué día te pesaste<input type="date" name="d" max="${hoy()}" value="${p?.d||hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
  medidas(){const a=S.medidas[hoy()]||{};hoja('Cargar medidas',`<p class="mini">En centímetros. Completá solo las que quieras seguir.</p><form data-f="medidas"><div class="g2">${MED.map(([k,n])=>inp(k,n,a[k])).join('')}</div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
  med(v){medSel=v;render()},
@@ -197,6 +205,7 @@ const F={
  act(f){const n=ctx.tipo==='Otra'?f.cual.value.trim():ctx.tipo,min=Math.round(num(f.min.value));if(!ctx.tipo)return'Elegí qué hiciste.';if(!n)return'Escribí cuál fue la actividad.';if(!r(min,1,900))return'Poné cuántos minutos.';
   const x={id:ctx.e?.id||uid(),t:'c',n,min,nota:f.nota.value.trim()},d=dia(ctx.k);if(ctx.e)d.ej=d.ej.map(y=>y.id===x.id?x:y);else d.ej.push(x)},
  peso(f){const v=num(f.kg.value),d=f.d.value;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';S.pesos[d]=v;inicialDe()},
+ turno(f){const d=f.d.value;if(!d||d<ymd(new Date()))return'Elegí el día del turno, de hoy en adelante.';S.turno={d,h:f.h.value,n:f.n.value.trim()}},
  inicial(f){const v=num(f.kg.value),d=f.d.value,p=S.inicial;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';if(p&&S.pesos[p.d]===p.kg)delete S.pesos[p.d];S.pesos[d]=v;S.inicial={kg:v,d}},
  medidas(f){const o={...S.medidas[hoy()]};for(const[k,n]of MED){if(!f[k].value.trim()){delete o[k];continue}const v=num(f[k].value);if(!r(v,10,250))return`Revisá ${n.toLowerCase()}: va en centímetros.`;o[k]=v}if(!Object.keys(o).length)return'Completá al menos una medida.';S.medidas[hoy()]=o},
  entrar(f){const n=f.n.value.trim();if(!n)return'Escribí tu nombre para entrar.';S.nombre=n;tab='inicio';navigator.storage?.persist?.()},

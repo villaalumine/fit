@@ -9,11 +9,11 @@ const ACTI=['Caminata','Trote','Gimnasio','Correr','Bicicleta','Natación','Fút
 const MED=[['cintura','Cintura'],['cadera','Cadera'],['pecho','Pecho'],['brazo','Brazo'],['pierna','Pierna']];
 const BASE={agua:2500,sueno:7.5,corte:5};
 /* los campos que ya no se usan (alimentos, recientes) se conservan por si vuelven las calorías */
-const nuevo=()=>({v:1,perfil:{...BASE},dias:{},pesos:{},medidas:{},alimentos:[],habitos:['Caminar 30 minutos','Verduras en almuerzo y cena','Comer sentado, sin picar en la cocina','Estirar 10 minutos'].map(n=>({id:uid(),n})),recientes:[],backup:null});
+const nuevo=()=>({v:1,perfil:{...BASE},dias:{},pesos:{},medidas:{},alimentos:[],habitos:['Caminar 30 minutos','Verduras en almuerzo y cena','Comer sentado, sin picar en la cocina','Estirar 10 minutos'].map(n=>({id:uid(),n})),recientes:[],backup:null,nombre:''});
 let S,roto=false;
 try{const t=localStorage.getItem(KEY);S=t?{...nuevo(),...JSON.parse(t)}:nuevo()}catch(e){S=nuevo();roto=true}
 S.perfil={...BASE,...S.perfil};
-let tab='dia',off=0,semOff=0;
+let tab='inicio',off=0,semOff=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('No se pudo guardar. Revisá que no estés en modo privado.');return false}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200);const d=$('#dlg');(d.open?d:document.body).append(t)}
 
@@ -46,11 +46,12 @@ const tiempo=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
 function racha(id){let k=hoy(),n=0;if(!ver(k).hab.includes(id))k=mas(k,-1);while(ver(k).hab.includes(id)){n++;k=mas(k,-1)}return n}
 
 /* pantallas */
-const IC={dia:'<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/>',plan:'<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>',prog:'<path d="M4 4v16h16M8 15l4-5 3 3 5-7"/>',aj:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'};
+const IC={inicio:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',dia:'<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/>',plan:'<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>',prog:'<path d="M4 4v16h16M8 15l4-5 3 3 5-7"/>',aj:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'};
 const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 function render(){
- const V={dia:vDia,plan:vPlan,prog:vProg,aj:vAj};
- $('#app').innerHTML='<main>'+V[tab]()+'</main><nav aria-label="Secciones"><div>'+[['dia','Día'],['plan','Planilla'],['prog','Progreso'],['aj','Ajustes']].map(([k,n])=>`<button data-a="tab" data-v="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join('')+'</div></nav>';
+ if(!S.nombre){$('#app').innerHTML=vEntrar();return}
+ const V={inicio:vInicio,dia:vDia,plan:vPlan,prog:vProg,aj:vAj};
+ $('#app').innerHTML='<main>'+V[tab]()+'</main><nav aria-label="Secciones"><div>'+[['inicio','Inicio'],['dia','Día'],['plan','Planilla'],['prog','Progreso'],['aj','Ajustes']].map(([k,n])=>`<button data-a="tab" data-v="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join('')+'</div></nav>';
  engancharGraficos();cargarFotos()}
 const nav2=(a,t,fin)=>`<div class="dia"><button data-a="${a}" data-v="-1" aria-label="Anterior">‹</button><h1>${t}</h1><button data-a="${a}" data-v="1" aria-label="Siguiente" ${fin?'disabled':''}>›</button></div>`;
 const inp=(n,l,v,ex='')=>`<label class="f">${l}<input name="${n}" inputmode="decimal" autocomplete="off" value="${v===undefined||v===null||v===''?'':esc(String(v).replace('.',','))}" ${ex}></label>`;
@@ -63,9 +64,21 @@ function avisos(){
  const dc=S.backup?(Date.now()-S.backup)/864e5:Object.keys(S.dias).length>=7?99:0;
  if(off===0&&dc>14)h+=`<div class="aviso">${S.backup?'Hace más de dos semanas que no guardás una copia de tus datos.':'Todavía no guardaste una copia de tus datos.'}<br><button class="lk" data-a="exportar">Guardar copia ahora</button></div>`;
  return h}
+const saludo=()=>{const h=new Date().getHours();return h<6||h>=20?'Buenas noches':h<13?'Buen día':'Buenas tardes'};
+function vEntrar(){return `<header><div><h1>Aluma Fit</h1><p>Tu registro de cada día: qué comés, cuánto te movés y cuánto dormís.</p></div></header><main>${avisos()}<form class="pad" data-f="entrar"><label class="f" style="margin-top:24px;font-size:19px">¿Cómo te llamás?<input name="n" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Tu nombre"></label><p class="err"></p><div class="btns"><button class="btn">Entrar</button><button type="button" class="btn s" data-a="importar">Tengo una copia guardada</button></div></form></main>`}
+function vInicio(){
+ const k=hoy(),d=ver(k),ds=semana(lunes(k)).filter(x=>x<=k),mi=ds.reduce((t,x)=>t+minutos(x),0),su=ds.map(x=>ver(x).sueno).filter(Boolean),act=ds.filter(x=>ver(x).ej.length).length;
+ const fs=Object.keys(S.dias).sort().reverse().slice(0,14).flatMap(x=>ver(x).com.slice().reverse().flatMap(c=>(c.fotos||[]).map(f=>[f,x]))).slice(0,6);
+ return `<header><div><p>${saludo()}</p><h1 style="font-size:36px;overflow-wrap:anywhere">${esc(S.nombre)}</h1><p style="margin-top:4px">${larga(k)}</p></div></header>${avisos()}
+ <section><h2>¿Qué comiste hoy?</h2><p class="mini">Tocá una comida para cargarla con foto.</p><div class="chips">${MOM.map((n,i)=>{const on=d.com.some(x=>x.m===i);return`<button data-a="rapida" data-v="${i}" aria-pressed="${on}">${on?'✓ ':''}${n}</button>`}).join('')}</div></section>
+ <section><div class="linea"><div><p>Actividad física</p><p class="mini">${d.ej.length?esc(d.ej.map(e=>e.n+(e.min?', '+tiempo(e.min):'')).join('. ')):'¿Te moviste hoy?'}</p></div><button class="mas" data-a="act" aria-label="Agregar actividad">+</button></div>
+ <div class="linea"><div><p>Horas de sueño</p><p class="mini">La noche anterior</p></div><div class="step"><button class="mas" data-a="sueno" data-v="-0.5" aria-label="Media hora menos" ${d.sueno?'':'disabled'}>−</button><b>${d.sueno?fmt(d.sueno,1)+' h':'Cargar'}</b><button class="mas" data-a="sueno" data-v="0.5" aria-label="Media hora más">+</button></div></div>
+ <div class="btns"><button class="btn" data-a="tab" data-v="dia">Ver el día completo</button></div></section>
+ <section><div class="hd"><h2>Tu semana</h2><button class="lk" data-a="tab" data-v="plan">Ver planilla</button></div><div class="tres"><div><b>${act}</b>${act===1?'día':'días'} con actividad</div><div><b>${mi<60?mi+' min':Math.floor(mi/60)+':'+String(mi%60).padStart(2,'0')+' h'}</b>en movimiento</div><div><b>${su.length?fmt(su.reduce((a,b)=>a+b,0)/su.length,1)+' h':'—'}</b>de sueño por noche</div></div></section>
+ ${fs.length?`<section><h2>Últimas comidas</h2><div class="ult">${fs.map(([f,x])=>`<button data-a="ir" data-v="${x}" aria-label="Ver ${larga(x)}">${foto(f,'')}</button>`).join('')}</div></section>`:''}`}
 function vDia(){
  const k=dk(),d=ver(k),m=S.perfil,h0=hoy();
- let h=`<header><div>${nav2('dia',off===0?'Hoy, '+pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long'}):larga(k),off>=0)}<div class="sem">${semana(lunes(k)).map(x=>`<button data-a="ir" data-v="${x}" class="${hay(x)?'con':''}" ${x===k?'aria-current="date"':''} ${x>h0?'disabled':''} aria-label="${larga(x)}${hay(x)?', con registro':''}">${'DLMMJVS'[pd(x).getDay()]}<b>${pd(x).getDate()}</b><i></i></button>`).join('')}</div></div></header>${avisos()}`;
+ let h=`<header><div>${nav2('dia',off===0?'Hoy, '+pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long'}):larga(k),off>=0)}<div class="sem">${semana(lunes(k)).map(x=>`<button data-a="ir" data-v="${x}" class="${hay(x)?'con':''}" ${x===k?'aria-current="date"':''} ${x>h0?'disabled':''} aria-label="${larga(x)}${hay(x)?', con registro':''}">${'DLMMJVS'[pd(x).getDay()]}<b>${pd(x).getDate()}</b><i></i></button>`).join('')}</div></div></header>`;
  h+='<section><h2>Qué comiste</h2>'+MOM.map((n,i)=>`<div class="com"><div class="hd"><h3 style="font-size:17px;font-weight:600">${n}</h3><button class="mas" data-a="comida" data-v="${i}" aria-label="Agregar ${n}">+</button></div>${d.com.filter(x=>x.m===i).map(x=>`<button class="plato" data-a="verCom" data-v="${esc(x.id)}">${x.fotos?.length?`<span class="fotos">${x.fotos.map(f=>foto(f,x.n||n)).join('')}</span>`:''}${x.n?`<p>${esc(x.n)}</p>`:''}</button>`).join('')}</div>`).join('')+'</section>';
  h+=`<section><div class="hd"><h2>Actividad física</h2><button class="mas" data-a="act" aria-label="Agregar actividad">+</button></div>${d.ej.map(e=>`<button class="row" data-a="verAct" data-v="${esc(e.id)}"><span>${esc(e.n)}${detAct(e)?`<small>${esc(detAct(e))}</small>`:''}</span>${e.min?`<b>${tiempo(e.min)}</b>`:''}</button>`).join('')||'<p class="vac">Sin actividad cargada.</p>'}</section>
  <section><h2>Sueño y agua</h2>
@@ -111,7 +124,7 @@ function vProg(){
 function vAj(){const p=S.perfil;
  return `<header><div><h1>Ajustes</h1></div></header>
  <section><h2>Copia de seguridad</h2><p class="mini">Tus datos y tus fotos están solo en este teléfono. Guardá una copia de vez en cuando, en Archivos o iCloud, por si lo cambiás. ${S.backup?'Última copia: '+new Date(S.backup).toLocaleDateString('es-AR')+'.':''}</p><div class="btns" style="grid-template-columns:1fr 1fr"><button class="btn" data-a="exportar">Guardar copia</button><button class="btn s" data-a="importar">Recuperar copia</button></div></section>
- <section><h2>Tu día</h2><form data-f="ajustes"><label class="f">A qué hora termina<select name="corte">${[0,1,2,3,4,5,6,7,8].map(h=>`<option value="${h}" ${h===p.corte?'selected':''}>${h?h+' de la mañana':'Medianoche'}</option>`).join('')}</select></label><p class="mini" style="margin-top:6px">Lo que cargues antes de esa hora cuenta para el día anterior. Sirve para las noches de trabajo.</p>${inp('sueno','Horas de sueño que buscás',p.sueno)}<p class="err"></p><div class="btns"><button class="btn s">Guardar ajustes</button></div></form></section>`}
+ <section><h2>Usuario y horarios</h2><form data-f="ajustes"><label class="f">Tu nombre<input name="n" maxlength="30" value="${esc(S.nombre)}"></label><label class="f">A qué hora termina tu día<select name="corte">${[0,1,2,3,4,5,6,7,8].map(h=>`<option value="${h}" ${h===p.corte?'selected':''}>${h?h+' de la mañana':'Medianoche'}</option>`).join('')}</select></label><p class="mini" style="margin-top:6px">Lo que cargues antes de esa hora cuenta para el día anterior. Sirve para las noches de trabajo.</p>${inp('sueno','Horas de sueño que buscás',p.sueno)}<p class="err"></p><div class="btns"><button class="btn s">Guardar ajustes</button></div></form></section>`}
 
 /* hojas */
 const dlg=$('#dlg');
@@ -154,7 +167,7 @@ const A={
  sueno(v){const d=dia(dk());d.sueno=d.sueno?Math.min(16,Math.max(0,d.sueno+ +v))||null:S.perfil.sueno;save();render()},
  hab(v){const d=dia(dk());d.hab=d.hab.includes(v)?d.hab.filter(x=>x!==v):[...d.hab,v];save();render()},
  habitos:hojaHab,borrarHab(v){S.habitos=S.habitos.filter(x=>x.id!==v);save();render();hojaHab()},
- comida(v){hojaCom(+v)},verCom(v){const e=ver(dk()).com.find(c=>c.id===v);if(e)hojaCom(e.m,e)},
+ comida(v){hojaCom(+v)},rapida(v){hojaCom(+v,ver(dk()).com.filter(c=>c.m===+v).at(-1))},verCom(v){const e=ver(dk()).com.find(c=>c.id===v);if(e)hojaCom(e.m,e)},
  sacar(){const c=ctx,i=document.createElement('input');i.type='file';i.hidden=true;$$('body>input[type=file]').forEach(x=>x.remove());document.body.append(i);i.accept='image/*';i.multiple=true;i.onchange=async()=>{
   const fs=[...i.files].slice(0,6-c.fotos.length);if(!fs.length){if(i.files.length)toast('Hasta 6 fotos por comida.');return}
   c.n++;const s=$('.sac span',dlg);if(s)s.textContent='Preparando foto…';
@@ -188,11 +201,12 @@ const F={
   const x={id:ctx.e?.id||uid(),t:'c',n,min,nota:f.nota.value.trim()},d=dia(ctx.k);if(ctx.e)d.ej=d.ej.map(y=>y.id===x.id?x:y);else d.ej.push(x)},
  peso(f){const v=num(f.kg.value),d=f.d.value;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';S.pesos[d]=v},
  medidas(f){const o={...S.medidas[hoy()]};for(const[k,n]of MED){if(!f[k].value.trim()){delete o[k];continue}const v=num(f[k].value);if(!r(v,10,250))return`Revisá ${n.toLowerCase()}: va en centímetros.`;o[k]=v}if(!Object.keys(o).length)return'Completá al menos una medida.';S.medidas[hoy()]=o},
- ajustes(f){const s=num(f.sueno.value);if(!r(s,4,12))return'Las horas de sueño van entre 4 y 12.';S.perfil.sueno=s;S.perfil.corte=+f.corte.value},
+ entrar(f){const n=f.n.value.trim();if(!n)return'Escribí tu nombre para entrar.';S.nombre=n;tab='inicio';navigator.storage?.persist?.()},
+ ajustes(f){const n=f.n.value.trim();if(!n)return'El nombre no puede quedar vacío.';const s=num(f.sueno.value);if(!r(s,4,12))return'Las horas de sueño van entre 4 y 12.';S.nombre=n;S.perfil.sueno=s;S.perfil.corte=+f.corte.value},
  habito(f){const n=f.n.value.trim();if(!n)return'Escribí el hábito.';S.habitos.push({id:uid(),n});save();render();hojaHab();return false}
 };
 let ocupado=false;
-document.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{const f=e.target,m=await F[f.dataset.f](f);if(m){$('.err',f).textContent=m;return}if(m===false)return;const ok=save();cerrar();render();if(ok)toast('Guardado')}finally{ocupado=false}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{const f=e.target,m=await F[f.dataset.f](f);if(m){$('.err',f).textContent=m;return}if(m===false)return;const ok=save();cerrar();render();if(ok)toast(f.dataset.f==='entrar'?'¡Listo, '+S.nombre+'!':'Guardado')}finally{ocupado=false}});
 let ult=hoy();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ult!==hoy()){ult=hoy();if(!dlg.open){off=0;semOff=0;render()}}});
 render();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

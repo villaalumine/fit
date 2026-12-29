@@ -15,7 +15,7 @@ try{const t=localStorage.getItem(KEY);S=t?{...nuevo(),...JSON.parse(t)}:nuevo()}
 S.perfil={...BASE,...S.perfil};
 const inicialDe=()=>{if(!S.inicial){const k=Object.keys(S.pesos).sort()[0];if(k)S.inicial={kg:S.pesos[k],d:k}}};inicialDe();
 let tab='inicio',off=0,semOff=0;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('No se pudo guardar. Revisá que no estés en modo privado.');return false}}
+function save(solo){try{localStorage.setItem(KEY,JSON.stringify(S));if(!solo)programar();return true}catch(e){toast('No se pudo guardar. Revisá que no estés en modo privado.');return false}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200);const d=$('#dlg');(d.open?d:document.body).append(t)}
 
 /* fotos: van en IndexedDB, porque localStorage es muy chico */
@@ -23,7 +23,7 @@ let dbp;const db=()=>dbp||=new Promise((ok,no)=>{const r=indexedDB.open('aluma-f
 const tx=async(modo,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('fotos',modo),r=f(t.objectStore('fotos'));t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})};
 const ponerFoto=(id,buf)=>tx('readwrite',s=>s.put(buf,id)),leerFoto=id=>tx('readonly',s=>s.get(id)),sacarFoto=id=>tx('readwrite',s=>s.delete(id)),idsFotos=()=>tx('readonly',s=>s.getAllKeys());
 const urls=new Map();
-async function urlFoto(id){if(!urls.has(id)){const b=await leerFoto(id);if(!b)return null;if(!urls.has(id))urls.set(id,URL.createObjectURL(new Blob([b],{type:'image/jpeg'})))}return urls.get(id)}
+async function urlFoto(id){if(!urls.has(id)){const b=await obtenerFoto(id);if(!b)return null;if(!urls.has(id))urls.set(id,URL.createObjectURL(new Blob([b],{type:'image/jpeg'})))}return urls.get(id)}
 function cargarFotos(){const v=$$('img[data-foto]');if(urls.size>90){const u=new Set(v.map(i=>i.dataset.foto));for(const[k,x]of urls)if(!u.has(k)){URL.revokeObjectURL(x);urls.delete(k)}}
  v.forEach(async i=>{if(i.src)return;const u=await urlFoto(i.dataset.foto).catch(()=>null);if(u)i.src=u;else i.alt='Foto no disponible'})}
 async function achicar(file){const u=URL.createObjectURL(file);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,1280/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.78));if(!b)throw 0;return await b.arrayBuffer()}finally{URL.revokeObjectURL(u)}}
@@ -49,7 +49,7 @@ const tiempo=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
 const IC={inicio:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',dia:'<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/>',plan:'<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>',prog:'<path d="M4 4v16h16M8 15l4-5 3 3 5-7"/>',aj:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'};
 const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 function render(){
- if(!S.nombre){$('#app').innerHTML=vEntrar();return}
+ if(!adentro()){$('#app').innerHTML=vEntrar();return}
  const V={inicio:vInicio,dia:vDia,plan:vPlan,prog:vProg,aj:vAj};
  $('#app').innerHTML='<main>'+V[tab]()+'</main><nav aria-label="Secciones"><div>'+[['inicio','Inicio'],['dia','Día'],['plan','Planilla'],['prog','Progreso'],['aj','Ajustes']].map(([k,n])=>`<button data-a="tab" data-v="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join('')+'</div></nav>';
  engancharGraficos();cargarFotos()}
@@ -59,19 +59,16 @@ const foto=(id,alt)=>`<img data-foto="${esc(id)}" alt="${esc(alt)}">`;
 
 function avisos(){
  const ios=/iPhone|iPad/.test(navigator.userAgent),app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;let h='';
- if(roto)h+='<p class="aviso">Los datos guardados no se pudieron leer. Si tenés una copia, recuperala desde Ajustes antes de cargar algo.</p>';
- if(ios&&!app)h+='<p class="aviso"><b>Primero instalala.</b> En Safari tocá Compartir y después “Agregar a inicio”. Cargá todo desde ese ícono: lo que anotes en Safari no pasa solo a la app instalada.</p>';
- const dc=S.backup?(Date.now()-S.backup)/864e5:Object.keys(S.dias).length>=7?99:0;
- if(off===0&&dc>14)h+=`<div class="aviso">${S.backup?'Hace más de dos semanas que no guardás una copia de tus datos.':'Todavía no guardaste una copia de tus datos.'}<br><button class="lk" data-a="exportar">Guardar copia ahora</button></div>`;
+ if(roto)h+='<p class="aviso">Los datos guardados no se pudieron leer. Si tenés una copia, entrá y recuperala desde Ajustes.</p>';
+ if(ios&&!app)h+='<p class="aviso"><b>Primero instalala.</b> En Safari tocá Compartir y después “Agregar a inicio”. Después entrá desde ese ícono.</p>';
  return h}
-function vEntrar(){return `<header><div><h1>Aluma Fit</h1><p>Tu registro de cada día: qué comés, cuánto te movés y cuánto dormís.</p></div></header><main>${avisos()}<form class="pad" data-f="entrar"><label class="f" style="margin-top:24px;font-size:19px">¿Cómo te llamás?<input name="n" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Tu nombre"></label><p class="err"></p><div class="btns"><button class="btn">Entrar</button><button type="button" class="btn s" data-a="importar">Tengo una copia guardada</button></div></form></main>`}
 const mayus=t=>t[0].toUpperCase()+t.slice(1);
 const fechaLarga=k=>pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
 const vCentrum=k=>{const on=!!ver(k).centrum;return`<button class="hab" data-a="centrum" data-v="${k}" aria-pressed="${on}"><span class="chk" aria-hidden="true">✓</span><span><b style="font-weight:600">${on?'Centrum tomada':'No olvidar tomar la Centrum'}</b><span class="mini" style="display:block">Complejo vitamínico</span></span></button>`};
 function vTurno(){const t=S.turno,h=ymd(new Date()),n=t?Math.round((pd(t.d)-pd(h))/864e5):0;
  return `<section><div class="hd"><h2>Próximo turno con el médico</h2>${t?`<button class="lk" data-a="turno">${n<0?'Cargar otro':'Cambiar'}</button>`:''}</div>${!t?'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="turno">Cargar turno</button>':`<p style="font-size:22px;font-weight:600;line-height:1.3">${larga(t.d)}${t.h?', '+esc(t.h)+' h':''}</p>${t.n?`<p style="overflow-wrap:anywhere">${esc(t.n)}</p>`:''}<p class="mini" style="margin-top:4px;font-size:16px">${n<0?'Este turno ya pasó.':n===0?'Es hoy.':n===1?'Es mañana.':`Faltan ${n} días.`}</p>`}</section>`}
 function vInicio(){const p=S.inicial;
- return `<header><div><div class="hd"><h1 style="font-size:40px;overflow-wrap:anywhere">${esc(mayus(S.nombre))}</h1><button class="act" data-a="actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.7 4.5M20 4v7h-7"/></svg><span>Actualizar</span></button></div><p style="margin-top:4px">${larga(hoy())}</p></div></header>${avisos()}
+ return `<header><div><div class="hd"><h1 style="font-size:40px;overflow-wrap:anywhere">${esc(mayus(S.nombre||C.nombre))}</h1><button class="act" data-a="actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.7 4.5M20 4v7h-7"/></svg><span>Actualizar</span></button></div><p style="margin-top:4px">${larga(hoy())}</p><p class="est" data-solo="mal" style="margin-top:6px;color:#fff" ${est==='red'||est==='mal'?'':'hidden'}>${TX[est]||''}</p></div></header>${avisos()}
  <section><div class="hd"><h2>Peso inicial</h2>${p?'<button class="lk" data-a="inicial">Cambiar</button>':''}</div>${p?`<p class="big">${fmt(p.kg,1)} kg</p><p class="mini" style="margin-top:6px;font-size:16px">${fechaLarga(p.d)}</p>`:'<p class="vac">Todavía no lo cargaste.</p><button class="btn s" data-a="inicial">Cargar peso inicial</button>'}</section>
  ${vTurno()}<section>${vCentrum(hoy())}</section>
  <section><button class="btn cargar" data-a="hoy">Cargar día</button></section>`}
@@ -122,14 +119,15 @@ function vProg(){
  <section><div class="hd"><h2>Medidas</h2><button class="lk" data-a="medidas">Cargar medidas</button></div><div class="chips">${MED.map(([k,n])=>`<button data-a="med" data-v="${k}" aria-pressed="${medSel===k}">${n}</button>`).join('')}</div>${me.length?linea(me,'cm','Evolución de '+medSel):'<p class="vac">Sin datos todavía.</p>'}</section>`}
 function vAj(){const p=S.perfil;
  return `<header><div><h1>Ajustes</h1></div></header>
- <section><h2>Copia de seguridad</h2><p class="mini">Tus datos y tus fotos están solo en este teléfono. Guardá una copia de vez en cuando, en Archivos o iCloud, por si lo cambiás. ${S.backup?'Última copia: '+new Date(S.backup).toLocaleDateString('es-AR')+'.':''}</p><div class="btns" style="grid-template-columns:1fr 1fr"><button class="btn" data-a="exportar">Guardar copia</button><button class="btn s" data-a="importar">Recuperar copia</button></div></section>
- <section><h2>Usuario y horarios</h2><form data-f="ajustes"><label class="f">Tu nombre<input name="n" maxlength="30" value="${esc(S.nombre)}"></label><label class="f">A qué hora termina tu día<select name="corte">${[0,1,2,3,4,5,6,7,8].map(h=>`<option value="${h}" ${h===p.corte?'selected':''}>${h?h+' de la mañana':'Medianoche'}</option>`).join('')}</select></label><p class="mini" style="margin-top:6px">Lo que cargues antes de esa hora cuenta para el día anterior. Sirve para las noches de trabajo.</p>${inp('sueno','Horas de sueño que buscás',p.sueno)}<p class="err"></p><div class="btns"><button class="btn s">Guardar ajustes</button></div></form></section>`}
+ ${vCuenta()}
+ <section><h2>Copia de seguridad</h2><p class="mini">Tus datos ya quedan guardados en tu cuenta. Si querés, además podés bajarte un archivo con todo. ${S.backup?'Última copia: '+new Date(S.backup).toLocaleDateString('es-AR')+'.':''}</p><div class="btns" style="grid-template-columns:1fr 1fr"><button class="btn" data-a="exportar">Guardar copia</button><button class="btn s" data-a="importar">Recuperar copia</button></div></section>
+ <section><h2>Nombre y horarios</h2><form data-f="ajustes"><label class="f">Tu nombre<input name="n" maxlength="30" value="${esc(S.nombre)}"></label><label class="f">A qué hora termina tu día<select name="corte">${[0,1,2,3,4,5,6,7,8].map(h=>`<option value="${h}" ${h===p.corte?'selected':''}>${h?h+' de la mañana':'Medianoche'}</option>`).join('')}</select></label><p class="mini" style="margin-top:6px">Lo que cargues antes de esa hora cuenta para el día anterior. Sirve para las noches de trabajo.</p>${inp('sueno','Horas de sueño que buscás',p.sueno)}<p class="err"></p><div class="btns"><button class="btn s">Guardar ajustes</button></div></form></section>`}
 
 /* hojas */
 const dlg=$('#dlg');
 function hoja(t,b){const q=$('#toast');document.body.append(q);dlg.innerHTML=`<div class="sh"><div class="top"><h2 id="dt">${esc(t)}</h2><button class="x" data-a="cerrar" aria-label="Cerrar">✕</button></div>${b}</div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 const cerrar=()=>{if(dlg.open)dlg.close()};
-dlg.addEventListener('close',()=>{document.body.append($('#toast'));(ctx.fotos||[]).forEach(f=>f.url&&URL.revokeObjectURL(f.url));ctx={}});
+dlg.addEventListener('close',()=>{document.body.append($('#toast'));(ctx.fotos||[]).forEach(f=>f.url&&URL.revokeObjectURL(f.url));ctx={};if(pintarLuego)repintar()});
 dlg.addEventListener('click',e=>{if(e.target===dlg)cerrar()});
 let ctx={};
 const btnEl=(e,a)=>e?`<button type="button" class="btn d" data-a="${a}">Eliminar</button>`:'';
@@ -152,8 +150,8 @@ async function restaurar(file){
    if(Object.keys(S.dias).length&&!confirm(`Se reemplaza todo lo que hay ahora por la copia, que tiene ${Object.keys(o.dias).length} días cargados. ¿Seguimos?`))return false;d=o;toast('Recuperando…')}
   else await ponerFoto(String(o.id),de64(o.d));return true};
  for(;;){const{done,value}=await rd.read();buf+=done?td.decode():td.decode(value,{stream:true});const p=buf.split('\n');buf=done?'':p.pop();for(const l of p)if(!await linea(l))return false;if(done)break}
- if(!d)throw 0;S={...nuevo(),...d};S.perfil={...BASE,...S.perfil};inicialDe();if(!save())return false;roto=false;
- const u=usadas(S);for(const id of await idsFotos())if(!u.has(id))await sacarFoto(id);return true}
+ if(!d)throw 0;const antes=usadas(S);S={...nuevo(),...d};S.perfil={...BASE,...S.perfil};inicialDe();if(!save())return false;roto=false;
+ const u=usadas(S);for(const id of antes)if(!u.has(id))tirarFoto(id);return true}
 
 /* acciones */
 const A={
@@ -170,14 +168,14 @@ const A={
   for(const f of fs)try{const buf=await achicar(f);if(c!==ctx)return;c.fotos.push({id:uid(),buf,url:URL.createObjectURL(new Blob([buf],{type:'image/jpeg'}))})}catch(e){if(c===ctx)toast('Esa foto no se pudo leer. Probá con otra.')}
   c.n--;if(c!==ctx)return;if(!c.n){const s=$('.sac span',dlg);if(s)s.textContent='Sumar otra foto'}pintarFotos()};i.click()},
  quitarFoto(v){const[f]=ctx.fotos.splice(+v,1);if(f?.url)URL.revokeObjectURL(f.url);pintarFotos()},
- borrarCom(){if(!confirm('¿Eliminar esta comida y sus fotos?'))return;const{e,k}=ctx,d=dia(k);d.com=d.com.filter(x=>x.id!==e.id);if(save())(e.fotos||[]).forEach(f=>sacarFoto(f).catch(()=>{}));cerrar();render();toast('Eliminado')},
+ borrarCom(){if(!confirm('¿Eliminar esta comida y sus fotos?'))return;const{e,k}=ctx,d=dia(k);d.com=d.com.filter(x=>x.id!==e.id);if(save())(e.fotos||[]).forEach(tirarFoto);cerrar();render();toast('Eliminado')},
  act(){hojaAct()},verAct(v){const e=ver(dk()).ej.find(x=>x.id===v);if(e)hojaAct(e)},
  tipo(v){ctx.tipo=v;$$('#tipos button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('#cual').hidden=v!=='Otra'},
  min(v){$('[name=min]',dlg).value=v;minSel()},
  borrarAct(){const{e,k}=ctx,d=dia(k);d.ej=d.ej.filter(x=>x.id!==e.id);save();cerrar();render();toast('Eliminado')},
  peso(){hoja('Cargar peso',`<form data-f="peso"><div class="g2">${inp('kg','Peso en kg',ultPeso())}<label class="f">Fecha<input type="date" name="d" max="${hoy()}" value="${hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
  async actualizar(v,b){b.disabled=true;$('span',b).textContent='Buscando…';
-  try{const x=await fetch('./',{cache:'reload'});if(!x.ok)throw 0;const js=(await x.text()).match(/app\.js\?v=\d+/);if(!js)throw 0;if(!(await fetch(js[0],{cache:'reload'})).ok)throw 0;const w=await navigator.serviceWorker?.getRegistration();w?.update().catch(()=>{});
+  try{const x=await fetch('./',{cache:'reload'});if(!x.ok)throw 0;for(const js of(await x.text()).match(/\w+\.js\?v=\d+/g))if(!(await fetch(js,{cache:'reload'})).ok)throw 0;const w=await navigator.serviceWorker?.getRegistration();w?.update().catch(()=>{});
    try{sessionStorage.setItem('act','1')}catch(e){}location.reload()}
   catch(e){b.disabled=false;$('span',b).textContent='Actualizar';toast('No se pudo actualizar. Fijate si tenés internet.')}},
  centrum(v){const d=dia(v);d.centrum=!d.centrum;save();render()},
@@ -186,7 +184,7 @@ const A={
  inicial(){const p=S.inicial;hoja('Peso inicial',`<form data-f="inicial"><div class="g2">${inp('kg','Peso en kg',p?.kg)}<label class="f">Qué día te pesaste<input type="date" name="d" max="${hoy()}" value="${p?.d||hoy()}"></label></div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
  medidas(){const a=S.medidas[hoy()]||{};hoja('Cargar medidas',`<p class="mini">En centímetros. Completá solo las que quieras seguir.</p><form data-f="medidas"><div class="g2">${MED.map(([k,n])=>inp(k,n,a[k])).join('')}</div><p class="err"></p><div class="btns"><button class="btn">Guardar</button></div></form>`)},
  med(v){medSel=v;render()},
- async exportar(){toast('Preparando la copia…');try{const p=[JSON.stringify(S)+'\n'];for(const id of usadas(S)){const b=await leerFoto(id);if(b)p.push(new Blob([JSON.stringify({id,d:await a64(b)})+'\n']))}
+ async exportar(){toast('Preparando la copia…');try{const p=[JSON.stringify(S)+'\n'];for(const id of usadas(S)){const b=await obtenerFoto(id);if(b)p.push(new Blob([JSON.stringify({id,d:await a64(b)})+'\n']))}
    copia=new File(p,`aluma-fit-${hoy()}.json`,{type:'application/json'})}catch(e){return toast('No se pudo preparar la copia. Probá de nuevo.')}
   hoja('Copia lista',`<p>Incluye ${Object.keys(S.dias).length} días y ${usadas(S).size} fotos (${fmt(Math.max(.1,copia.size/1e6),1)} MB).</p><div class="btns"><button class="btn" data-a="bajar">Guardar archivo</button></div>`)},
  async bajar(){try{if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[copia]}))await navigator.share({files:[copia]});else{const a=document.createElement('a');a.href=URL.createObjectURL(copia);a.download=copia.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}}catch(e){if(e.name!=='AbortError')toast('No se pudo guardar la copia. Probá de nuevo.');return}
@@ -200,19 +198,15 @@ const r=(v,a,b)=>v>=a&&v<=b;
 const F={
  async comida(f){const c=ctx,n=f.n.value.trim();if(c.n)return'Esperá un segundo, se está preparando la foto.';if(!n&&!c.fotos.length)return'Poné una foto o escribí qué comiste.';
   try{for(const x of c.fotos)if(x.buf){await ponerFoto(x.id,x.buf);delete x.buf}}catch(e){return'No se pudo guardar la foto. Fijate si el teléfono tiene espacio y probá de nuevo.'}
-  const d=dia(c.k),ids=c.fotos.map(x=>x.id);if(c.e){const v=c.e.fotos||[];d.com=d.com.map(x=>x.id===c.e.id?{...x,n,fotos:ids}:x);if(save())v.filter(x=>!ids.includes(x)).forEach(x=>sacarFoto(x).catch(()=>{}))}else d.com.push({id:uid(),m:c.m,n,fotos:ids});navigator.storage?.persist?.()},
+  const d=dia(c.k),ids=c.fotos.map(x=>x.id);if(c.e){const v=c.e.fotos||[];d.com=d.com.map(x=>x.id===c.e.id?{...x,n,fotos:ids}:x);if(save())v.filter(x=>!ids.includes(x)).forEach(tirarFoto)}else d.com.push({id:uid(),m:c.m,n,fotos:ids});navigator.storage?.persist?.()},
  act(f){const n=ctx.tipo==='Otra'?f.cual.value.trim():ctx.tipo,min=Math.round(num(f.min.value));if(!ctx.tipo)return'Elegí qué hiciste.';if(!n)return'Escribí cuál fue la actividad.';if(!r(min,1,900))return'Poné cuántos minutos.';
   const x={id:ctx.e?.id||uid(),t:'c',n,min,nota:f.nota.value.trim()},d=dia(ctx.k);if(ctx.e)d.ej=d.ej.map(y=>y.id===x.id?x:y);else d.ej.push(x)},
  peso(f){const v=num(f.kg.value),d=f.d.value;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';S.pesos[d]=v;inicialDe()},
  turno(f){const d=f.d.value;if(!d||d<ymd(new Date()))return'Elegí el día del turno, de hoy en adelante.';S.turno={d,h:f.h.value,n:f.n.value.trim()}},
  inicial(f){const v=num(f.kg.value),d=f.d.value,p=S.inicial;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';if(p&&S.pesos[p.d]===p.kg)delete S.pesos[p.d];S.pesos[d]=v;S.inicial={kg:v,d}},
  medidas(f){const o={...S.medidas[hoy()]};for(const[k,n]of MED){if(!f[k].value.trim()){delete o[k];continue}const v=num(f[k].value);if(!r(v,10,250))return`Revisá ${n.toLowerCase()}: va en centímetros.`;o[k]=v}if(!Object.keys(o).length)return'Completá al menos una medida.';S.medidas[hoy()]=o},
- entrar(f){const n=f.n.value.trim();if(!n)return'Escribí tu nombre para entrar.';S.nombre=n;tab='inicio';navigator.storage?.persist?.()},
  ajustes(f){const n=f.n.value.trim();if(!n)return'El nombre no puede quedar vacío.';const s=num(f.sueno.value);if(!r(s,4,12))return'Las horas de sueño van entre 4 y 12.';S.nombre=n;S.perfil.sueno=s;S.perfil.corte=+f.corte.value}
 };
 let ocupado=false;
-document.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{const f=e.target,m=await F[f.dataset.f](f);if(m){$('.err',f).textContent=m;return}if(m===false)return;const ok=save();cerrar();render();if(ok)toast(f.dataset.f==='entrar'?'¡Listo, '+S.nombre+'!':'Guardado')}finally{ocupado=false}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{const f=e.target,m=await F[f.dataset.f](f);if(m){$('.err',f).textContent=m;return}if(m===false)return;const ok=save();cerrar();render();if(ok)toast(/^(entrar|alta)$/.test(f.dataset.f)?'¡Listo, '+mayus(S.nombre||C.nombre)+'!':'Guardado')}finally{ocupado=false}});
 let ult=hoy();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ult!==hoy()){ult=hoy();if(!dlg.open){off=0;semOff=0;render()}}});
-render();
-try{if(sessionStorage.getItem('act')){sessionStorage.removeItem('act');toast('App actualizada')}}catch(e){}
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

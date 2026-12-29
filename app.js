@@ -9,7 +9,7 @@ const ACTI=['Caminata','Trote','Gimnasio','Correr','Bicicleta','Natación','Fút
 const MED=[['cintura','Cintura'],['cadera','Cadera'],['pecho','Pecho'],['brazo','Brazo'],['pierna','Pierna']];
 const BASE={agua:2500,sueno:7.5,corte:5};
 /* los campos que ya no se usan (alimentos, recientes) se conservan por si vuelven las calorías */
-const nuevo=()=>({v:1,perfil:{...BASE},dias:{},pesos:{},medidas:{},alimentos:[],habitos:['Caminar 30 minutos','Verduras en almuerzo y cena','Comer sentado, sin picar en la cocina','Estirar 10 minutos'].map(n=>({id:uid(),n})),recientes:[],backup:null,nombre:''});
+const nuevo=()=>({v:1,perfil:{...BASE},dias:{},pesos:{},medidas:{},alimentos:[],habitos:[],recientes:[],backup:null,nombre:''});
 let S,roto=false;
 try{const t=localStorage.getItem(KEY);S=t?{...nuevo(),...JSON.parse(t)}:nuevo()}catch(e){S=nuevo();roto=true}
 S.perfil={...BASE,...S.perfil};
@@ -44,7 +44,6 @@ const hay=k=>{const d=ver(k);return!!(d.com.length||d.ej.length||d.sueno||d.cent
 const minutos=k=>ver(k).ej.reduce((t,e)=>t+(e.min||0),0);
 const ultPeso=()=>{const k=Object.keys(S.pesos).sort().pop();return k?S.pesos[k]:S.perfil.peso||''};
 const tiempo=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
-function racha(id){let k=hoy(),n=0;if(!ver(k).hab.includes(id))k=mas(k,-1);while(ver(k).hab.includes(id)){n++;k=mas(k,-1)}return n}
 
 /* pantallas */
 const IC={inicio:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',dia:'<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/>',plan:'<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>',prog:'<path d="M4 4v16h16M8 15l4-5 3 3 5-7"/>',aj:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'};
@@ -79,13 +78,12 @@ function vInicio(){const p=S.inicial;
 function vDia(){
  const k=dk(),d=ver(k),m=S.perfil,h0=hoy();
  let h=`<header><div>${nav2('dia',off===0?'Hoy, '+pd(k).toLocaleDateString('es-AR',{day:'numeric',month:'long'}):larga(k),off>=0)}<div class="sem">${semana(lunes(k)).map(x=>`<button data-a="ir" data-v="${x}" class="${hay(x)?'con':''}" ${x===k?'aria-current="date"':''} ${x>h0?'disabled':''} aria-label="${larga(x)}${hay(x)?', con registro':''}">${'DLMMJVS'[pd(x).getDay()]}<b>${pd(x).getDate()}</b><i></i></button>`).join('')}</div></div></header>`;
- h+='<section><h2>Qué comiste</h2>'+MOM.map((n,i)=>`<div class="com"><div class="hd"><h3 style="font-size:17px;font-weight:600">${n}</h3><button class="mas" data-a="comida" data-v="${i}" aria-label="Agregar ${n}">+</button></div>${d.com.filter(x=>x.m===i).map(x=>`<button class="plato" data-a="verCom" data-v="${esc(x.id)}">${x.fotos?.length?`<span class="fotos">${x.fotos.map(f=>foto(f,x.n||n)).join('')}</span>`:''}${x.n?`<p>${esc(x.n)}</p>`:''}</button>`).join('')}</div>`).join('')+'</section>';
- h+=`<section><div class="hd"><h2>Actividad física</h2><button class="mas" data-a="act" aria-label="Agregar actividad">+</button></div>${d.ej.map(e=>`<button class="row" data-a="verAct" data-v="${esc(e.id)}"><span>${esc(e.n)}${detAct(e)?`<small>${esc(detAct(e))}</small>`:''}</span>${e.min?`<b>${tiempo(e.min)}</b>`:''}</button>`).join('')||'<p class="vac">Sin actividad cargada.</p>'}</section>
- <section>${vCentrum(k)}</section>
- <section><h2>Sueño y agua</h2>
+ h+=`<section class="blo"><h2>Tu día</h2>
+ <div class="linea"><div><p>Centrum</p><p class="mini">${d.centrum?'Tomada':'No olvidar tomarla'}</p></div><button class="tic" data-a="centrum" data-v="${k}" aria-pressed="${!!d.centrum}" aria-label="Centrum tomada"><span class="chk" aria-hidden="true">✓</span></button></div>
  <div class="linea"><div><p>Horas de sueño</p><p class="mini">La noche anterior</p></div><div class="step"><button class="mas" data-a="sueno" data-v="-0.5" aria-label="Media hora menos" ${d.sueno?'':'disabled'}>−</button><b>${d.sueno?fmt(d.sueno,1)+' h':'Cargar'}</b><button class="mas" data-a="sueno" data-v="0.5" aria-label="Media hora más">+</button></div></div>
- <div class="linea"><div><p>Agua</p><p class="mini">De a un vaso</p></div><div class="step"><button class="mas" data-a="agua" data-v="-250" aria-label="Sacar un vaso" ${d.agua?'':'disabled'}>−</button><b>${fmt(d.agua/1000,2)} l</b><button class="mas" data-a="agua" data-v="250" aria-label="Sumar un vaso de 250 ml">+</button></div></div></section>
- <section><div class="hd"><h2>Hábitos</h2><button class="lk" data-a="habitos">Editar</button></div>${S.habitos.map(x=>{const on=d.hab.includes(x.id),n=racha(x.id);return`<button class="hab" data-a="hab" data-v="${esc(x.id)}" aria-pressed="${on}"><span class="chk" aria-hidden="true">✓</span><span>${esc(x.n)}</span>${n>1?`<span class="mini">${n} días seguidos</span>`:''}</button>`}).join('')||'<p class="vac">Agregá el primero desde Editar.</p>'}</section>`;
+ <div class="linea"><div><p>Agua</p><p class="mini">De a un vaso</p></div><div class="step"><button class="mas" data-a="agua" data-v="-250" aria-label="Sacar un vaso" ${d.agua?'':'disabled'}>−</button><b>${fmt(d.agua/1000,2)} l</b><button class="mas" data-a="agua" data-v="250" aria-label="Sumar un vaso de 250 ml">+</button></div></div></section>`;
+ h+='<section class="blo"><h2>Qué comiste</h2>'+MOM.map((n,i)=>`<div class="com"><div class="hd"><h3>${n}</h3><button class="mas" data-a="comida" data-v="${i}" aria-label="Agregar ${n}">+</button></div>${d.com.filter(x=>x.m===i).map(x=>`<button class="plato" data-a="verCom" data-v="${esc(x.id)}" aria-label="Editar ${esc(x.n||n)}">${x.n?`<p>${esc(x.n)}</p>`:''}${x.fotos?.length?`<span class="fotos">${x.fotos.map(f=>foto(f,x.n||n)).join('')}</span>`:''}</button>`).join('')}</div>`).join('')+'</section>';
+ h+=`<section class="blo"><div class="hd"><h2>Actividad física</h2><button class="mas" data-a="act" aria-label="Agregar actividad">+</button></div>${d.ej.map(e=>`<button class="row" data-a="verAct" data-v="${esc(e.id)}"><span>${esc(e.n)}${detAct(e)?`<small>${esc(detAct(e))}</small>`:''}</span>${e.min?`<b>${tiempo(e.min)}</b>`:''}</button>`).join('')||'<p class="vac">Sin actividad cargada.</p>'}</section>`;
  return h}
 const detAct=e=>e.ser?e.ser.map(s=>`${s[0]}${s[1]?' × '+fmt(s[1],1)+' kg':' reps'}`).join(', '):e.nota||'';
 
@@ -140,7 +138,6 @@ function hojaCom(m,e){ctx={m,e,k:dk(),fotos:(e?.fotos||[]).map(id=>({id})),n:0};
 function pintarFotos(){const h=$('#edi');if(!h)return;h.innerHTML=ctx.fotos.map((f,i)=>`<div><img ${f.url?`src="${f.url}"`:`data-foto="${esc(f.id)}"`} alt="Foto ${i+1}"><button type="button" class="x" data-a="quitarFoto" data-v="${i}" aria-label="Quitar foto ${i+1}">✕</button></div>`).join('');cargarFotos()}
 function hojaAct(e){const otra=e&&!ACTI.slice(0,-1).includes(e.n);ctx={e,k:dk(),tipo:e?(otra?'Otra':e.n):null};
  hoja(e?'Editar actividad':'Actividad física',`<form data-f="act"><p style="font-weight:500">Qué hiciste</p><div class="chips" id="tipos">${ACTI.map(t=>`<button type="button" data-a="tipo" data-v="${t}" aria-pressed="${ctx.tipo===t}">${t}</button>`).join('')}</div><label class="f" id="cual" ${otra?'':'hidden'}>Cuál<input name="cual" maxlength="60" autocomplete="off" value="${otra?esc(e.n):''}"></label><p style="font-weight:500;margin-top:18px">Cuánto tiempo</p><div class="chips">${[15,30,45,60,90].map(x=>`<button type="button" data-a="min" data-v="${x}" aria-pressed="${e?.min===x}">${tiempo(x)}</button>`).join('')}</div>${inp('min','Minutos',e?.min)}<label class="f">Nota <small>(opcional)</small><input name="nota" maxlength="200" autocomplete="off" placeholder="Piernas, 5 km, en la costa" value="${esc(e?detAct(e):'')}"></label><p class="err"></p><div class="btns"><button class="btn">Guardar</button>${btnEl(e,'borrarAct')}</div></form>`)}
-function hojaHab(){hoja('Hábitos',`${S.habitos.map(x=>`<div class="row"><span>${esc(x.n)}</span><button class="x" data-a="borrarHab" data-v="${esc(x.id)}" aria-label="Eliminar ${esc(x.n)}">✕</button></div>`).join('')}<form data-f="habito"><label class="f">Hábito nuevo<input name="n" maxlength="60" placeholder="Leer antes de dormir"></label><p class="err"></p><div class="btns"><button class="btn">Agregar</button></div></form>`)}
 const minSel=()=>{const v=num($('[name=min]',dlg)?.value);$$('[data-a=min]',dlg).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===v))};
 
 /* copia: primera línea los datos, después una foto por línea */
@@ -166,8 +163,6 @@ const A={
  ir(v){off=Math.min(0,Math.round((pd(v)-pd(hoy()))/864e5));tab='dia';render();scrollTo(0,0)},
  agua(v){const d=dia(dk());d.agua=Math.max(0,d.agua+ +v);save();render()},
  sueno(v){const d=dia(dk());d.sueno=d.sueno?Math.min(16,Math.max(0,d.sueno+ +v))||null:S.perfil.sueno;save();render()},
- hab(v){const d=dia(dk());d.hab=d.hab.includes(v)?d.hab.filter(x=>x!==v):[...d.hab,v];save();render()},
- habitos:hojaHab,borrarHab(v){S.habitos=S.habitos.filter(x=>x.id!==v);save();render();hojaHab()},
  comida(v){hojaCom(+v)},hoy(){off=0;tab='dia';render();scrollTo(0,0)},verCom(v){const e=ver(dk()).com.find(c=>c.id===v);if(e)hojaCom(e.m,e)},
  sacar(){const c=ctx,i=document.createElement('input');i.type='file';i.hidden=true;$$('body>input[type=file]').forEach(x=>x.remove());document.body.append(i);i.accept='image/*';i.multiple=true;i.onchange=async()=>{
   const fs=[...i.files].slice(0,6-c.fotos.length);if(!fs.length){if(i.files.length)toast('Hasta 6 fotos por comida.');return}
@@ -213,8 +208,7 @@ const F={
  inicial(f){const v=num(f.kg.value),d=f.d.value,p=S.inicial;if(!r(v,35,300))return'Revisá el peso: va en kilos.';if(!d||d>hoy())return'Elegí una fecha hasta hoy.';if(p&&S.pesos[p.d]===p.kg)delete S.pesos[p.d];S.pesos[d]=v;S.inicial={kg:v,d}},
  medidas(f){const o={...S.medidas[hoy()]};for(const[k,n]of MED){if(!f[k].value.trim()){delete o[k];continue}const v=num(f[k].value);if(!r(v,10,250))return`Revisá ${n.toLowerCase()}: va en centímetros.`;o[k]=v}if(!Object.keys(o).length)return'Completá al menos una medida.';S.medidas[hoy()]=o},
  entrar(f){const n=f.n.value.trim();if(!n)return'Escribí tu nombre para entrar.';S.nombre=n;tab='inicio';navigator.storage?.persist?.()},
- ajustes(f){const n=f.n.value.trim();if(!n)return'El nombre no puede quedar vacío.';const s=num(f.sueno.value);if(!r(s,4,12))return'Las horas de sueño van entre 4 y 12.';S.nombre=n;S.perfil.sueno=s;S.perfil.corte=+f.corte.value},
- habito(f){const n=f.n.value.trim();if(!n)return'Escribí el hábito.';S.habitos.push({id:uid(),n});save();render();hojaHab();return false}
+ ajustes(f){const n=f.n.value.trim();if(!n)return'El nombre no puede quedar vacío.';const s=num(f.sueno.value);if(!r(s,4,12))return'Las horas de sueño van entre 4 y 12.';S.nombre=n;S.perfil.sueno=s;S.perfil.corte=+f.corte.value}
 };
 let ocupado=false;
 document.addEventListener('submit',async e=>{e.preventDefault();if(ocupado)return;ocupado=true;try{const f=e.target,m=await F[f.dataset.f](f);if(m){$('.err',f).textContent=m;return}if(m===false)return;const ok=save();cerrar();render();if(ok)toast(f.dataset.f==='entrar'?'¡Listo, '+S.nombre+'!':'Guardado')}finally{ocupado=false}});

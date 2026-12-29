@@ -1,0 +1,14 @@
+{
+  "name": "fit-datos",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ORIGEN": "https://fit.alumapp.com.ar",
+    // huella del código que habilita crear el primer usuario; el código no está acá
+    "ALTA_SHA256": "c5561add461bcb6555b2645552f3b976886712ad0609730759d1ec3f4354bb0e"
+  },
+  "durable_objects": { "bindings": [{ "name": "DATOS", "class_name": "Datos" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Datos"] }]
+}

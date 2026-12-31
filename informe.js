@@ -11,7 +11,7 @@ async function hacerPdf(desde,hasta,conFotos,avance){
  const ds=[];for(let k=desde;k<=hasta;k=mas(k,1))ds.push(k);
  const p=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),nombre=limpio(mayus(S.nombre||C.nombre));let y=MM.arriba;
  const letra=(t,b,c=20)=>{p.setFont('helvetica',b?'bold':'normal');p.setFontSize(t);p.setTextColor(c)};
- const cab=()=>{p.setFillColor(13,92,63);p.rect(MM.izq,y,MM.der-MM.izq,7.5,'F');letra(9,1);p.setTextColor(255);COLS.forEach(([n,x])=>p.text(n,x+1.5,y+5));y+=7.5};
+ const cab=()=>{p.setFillColor(31,107,69);p.rect(MM.izq,y,MM.der-MM.izq,7.5,'F');letra(9,1);p.setTextColor(255);COLS.forEach(([n,x])=>p.text(n,x+1.5,y+5));y+=7.5};
  const pagina=()=>{p.addPage();y=MM.arriba;cab()};
  letra(18,1);p.text('Registro diario de '+nombre,MM.izq,y+4);y+=11;
  letra(11,0,80);p.text(`Del ${fechaLarga(desde)} al ${fechaLarga(hasta)}`,MM.izq,y);y+=8;
@@ -21,7 +21,10 @@ async function hacerPdf(desde,hasta,conFotos,avance){
  const reg=ds.filter(hay),pr=a=>a.reduce((t,x)=>t+x,0)/a.length,su=reg.map(k=>ver(k).sueno).filter(Boolean),ag=reg.map(k=>ver(k).agua).filter(Boolean),ac=reg.filter(k=>ver(k).ej.length).length,ce=ds.filter(k=>ver(k).centrum).length;
  r.push(`Días con registro: ${reg.length} de ${ds.length}. Con actividad física: ${ac}. Centrum tomada: ${ce}.`);
  if(su.length||ag.length)r.push([su.length?`Sueño promedio: ${fmt(pr(su),1)} h`:'',ag.length?`Agua promedio: ${fmt(pr(ag)/1000,1)} l`:''].filter(Boolean).join('. ')+' (en los días cargados).');
- letra(10,0,20);r.forEach(t=>{p.text(t,MM.izq,y);y+=5.2});y+=3;cab();
+ const we=ds.filter(k=>ver(k).wegovy),al=ds.filter(k=>ver(k).alcohol);
+ if(we.length)r.push('Wegovy aplicada: '+we.map(corta).join(', ')+'.');
+ r.push(al.length?`Alcohol: ${copas(al.reduce((t,k)=>t+ver(k).alcohol,0))} en ${al.length} ${al.length===1?'día':'días'}.`:'Alcohol: sin registro.');
+ letra(10,0,20);r.flatMap(t=>p.splitTextToSize(t,MM.der-MM.izq)).forEach(t=>{p.text(t,MM.izq,y);y+=5.2});y+=3;cab();
  for(let n=0;n<ds.length;n++){const k=ds[n],d=ver(k);avance?.(n+1,ds.length);
   const s=pd(k).toLocaleDateString('es-AR',{weekday:'long'}),fecha=pd(k).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
   /* la columna de comidas se arma por partes, para poder cortar de hoja */
@@ -29,10 +32,11 @@ async function hacerPdf(desde,hasta,conFotos,avance){
   for(const c of d.com.slice().sort((a,b)=>a.m-b.m)){const t=limpio(c.n),fs=[];if(conFotos)for(const f of c.fotos||[]){const m=await miniatura(f);if(m)fs.push(m)}
    const ls=p.splitTextToSize(t||(c.fotos?.length?'Con foto':'-'),COLS[1][2]-21);
    partes.push({ls,rot:MOM[c.m],h:ls.length*4+1});for(let j=0;j<fs.length;j+=4)partes.push({fs:fs.slice(j,j+4),h:20})}
+  if(d.alcohol)partes.push({ls:[copas(d.alcohol)],rot:'Alcohol',h:5});
   const act=d.ej.length?p.splitTextToSize(d.ej.map(e=>limpio(e.n)+(e.min?' '+tiempo(e.min):'')).join('\n'),COLS[2][2]-2):['-'];
-  const alto=Math.max(11,act.length*4+4),total=Math.max(alto,partes.reduce((t,x)=>t+x.h,0)+4);
+  const alto=Math.max(d.wegovy?16:11,act.length*4+4),total=Math.max(alto,partes.reduce((t,x)=>t+x.h,0)+4);
   if(y+Math.min(total,60)>MM.abajo)pagina();
-  let ini=y;const datos=sigue=>{letra(9,1);p.text(mayus(s),COLS[0][1]+1.5,ini+5);letra(9,0,80);p.text(sigue?'(sigue)':fecha,COLS[0][1]+1.5,ini+9);if(sigue)return;letra(9,0,20);p.text(act,COLS[2][1]+1.5,ini+5,{lineHeightFactor:1.26});p.text(d.sueno?fmt(d.sueno,1)+' h':'-',COLS[3][1]+1.5,ini+5);p.text(d.agua?fmt(d.agua/1000,2)+' l':'-',COLS[4][1]+1.5,ini+5);p.text(d.centrum?'Sí':hay(k)?'No':'-',COLS[5][1]+1.5,ini+5)};
+  let ini=y;const datos=sigue=>{letra(9,1);p.text(mayus(s),COLS[0][1]+1.5,ini+5);letra(9,0,80);p.text(sigue?'(sigue)':fecha,COLS[0][1]+1.5,ini+9);if(sigue)return;if(d.wegovy){letra(9,1);p.setTextColor(31,107,69);p.text('Wegovy',COLS[0][1]+1.5,ini+13.5)}letra(9,0,20);p.text(act,COLS[2][1]+1.5,ini+5,{lineHeightFactor:1.26});p.text(d.sueno?fmt(d.sueno,1)+' h':'-',COLS[3][1]+1.5,ini+5);p.text(d.agua?fmt(d.agua/1000,2)+' l':'-',COLS[4][1]+1.5,ini+5);p.text(d.centrum?'Sí':hay(k)?'No':'-',COLS[5][1]+1.5,ini+5)};
   datos(false);let yy=y+1,min=alto;
   if(!partes.length){letra(9,0,110);p.text(hay(k)?'Sin comidas cargadas':'Sin registro',COLS[1][1]+1.5,y+5)}
   for(const x of partes){if(yy+x.h>MM.abajo){p.setDrawColor(200);p.line(MM.izq,Math.max(yy,ini+min),MM.der,Math.max(yy,ini+min));pagina();ini=y;yy=y+1;min=11;datos(true)}
